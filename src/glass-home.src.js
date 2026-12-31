@@ -1,0 +1,557 @@
+/* Glass Home: eigene Lovelace-Karte. Konfiguration steht komplett im Dashboard-YAML. */
+const VERSION = "1.2.0";
+const BG = "data:image/jpeg;base64,__BG__";
+const CSS = `
+:host{display:block;--fg:#fff;--sub:rgba(255,255,255,.82);--glass:rgba(24,20,54,.54);--in:rgba(255,255,255,.17);--warm:#FFD9A0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.root{position:relative;isolation:isolate;overflow:hidden;height:calc(100vh - var(--header-height,56px));height:calc(100dvh - var(--header-height,56px) - var(--safe-area-inset-top,0px));color:var(--fg);
+ font-family:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center}
+.shade{position:absolute;inset:0;z-index:-1;background:#080620;opacity:0;transition:opacity 2s}
+.root.night .shade{opacity:.28}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;text-align:left}
+button:focus-visible,.stack:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.g{border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 -1px 1px rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 18px 28px -18px rgba(255,255,255,.28),0 14px 34px rgba(10,8,40,.28)}
+.lite .g{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(30,26,62,.86)}
+.b{background:var(--in);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.12);display:grid;place-items:center;transition:transform .15s,background .2s}
+.b:active,.room:active{transform:scale(.97)}
+.b.hot{background:rgba(255,255,255,.9);color:#15131F}
+.h{font-size:17px;font-weight:600;line-height:22px}
+.s{font-size:15px;line-height:20px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
+.pad{padding:22px;display:flex;flex-direction:column;gap:16px}
+/* Tablet */
+.tab{height:100%;padding:24px;display:grid;grid-template-columns:minmax(260px,296fr) minmax(0,600fr) minmax(260px,296fr);gap:20px}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+.clock .t{font-size:clamp(68px,7.4vw,104px);line-height:1;font-weight:300;letter-spacing:-.05em}
+.clock .d{margin-top:8px;font-size:19px;font-weight:500}
+.clock .w{margin-top:3px;font-size:17px;color:var(--sub)}
+.clock{padding:2px 4px 6px;text-shadow:0 1px 12px rgba(10,8,40,.4)}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-height:0}
+.tab .rooms{grid-auto-rows:minmax(0,1fr)}
+.room{position:relative;color:var(--fg);transition:background .3s,color .3s,transform .15s}
+.room .open{position:absolute;inset:0;border-radius:28px;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;width:100%}
+.room .n{font-size:20px;line-height:25px;font-weight:600}
+.room .st{font-size:16px;line-height:21px;color:var(--sub)}
+.room .tg{position:absolute;left:18px;top:18px;width:48px;height:48px;border-radius:24px}
+.room .tp{position:absolute;right:20px;top:22px;font-size:30px;line-height:40px;font-weight:300;letter-spacing:-.03em;pointer-events:none}
+.room.on{background:rgba(255,255,255,.88);color:#15131F}
+.room.on .st{color:#3F404A}
+.room.on .tg{background:#FFC45C;color:#15131F}
+.row{display:flex;align-items:center;gap:14px}
+.grow{flex:1;min-width:0}
+.rnd{width:52px;height:52px;border-radius:26px;flex:none;font-size:28px;font-weight:300;line-height:1;text-align:center}
+.big{font-size:44px;line-height:52px;font-weight:300;letter-spacing:-.03em}
+.heat{display:flex;align-items:center;justify-content:space-between}
+.heat .big{color:var(--warm)}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.24);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transition:transform .3s}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.three .b{height:52px;border-radius:18px}
+.scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:10px;flex:1;min-height:0}
+.scenes .b{border-radius:18px;padding:6px 14px;font-size:16px;font-weight:500;place-items:center start;line-height:20px}
+/* Smart Stack */
+.stack{position:relative;flex:1;min-height:220px;overflow:hidden}
+.stack{touch-action:pan-y;cursor:grab}
+.track{display:flex;height:100%;touch-action:pan-y;transition:transform .42s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.track.drag{transition:none}
+.pg{flex:0 0 100%;padding:20px 22px 30px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;overflow:hidden}
+.dots{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
+.dots button{height:31px;padding:0 4px;display:grid;place-items:center;pointer-events:auto}
+.dots i{width:7px;height:7px;border-radius:4px;background:#fff;opacity:.38;transition:opacity .3s,width .3s}
+.dots i.a{opacity:1;width:18px}
+.pg .big{font-size:50px;line-height:54px}
+.spark{display:block;width:100%;flex:1;min-height:30px;max-height:90px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.two b{display:block;font-size:22px;line-height:27px;font-weight:500}
+.days{display:flex;flex-direction:column;gap:7px}
+.day{display:grid;grid-template-columns:44px 26px 1fr auto;gap:8px;align-items:center;font-size:16px;line-height:24px}
+.day .lo{color:var(--sub);text-align:right}
+.evs{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:flex-start;overflow:hidden}
+.ev{display:grid;grid-template-columns:4px minmax(0,1fr);gap:12px;flex:none}
+.ev i{border-radius:2px;background:var(--warm)}
+.ev b{display:block;font-size:16px;line-height:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg.tap,.g.tap{cursor:pointer}
+.more{display:flex;align-items:center;gap:2px;font-size:15px;line-height:20px;color:var(--sub);padding:8px 0 8px 14px;margin:-8px -5px -8px 0}
+.more ha-icon{--mdc-icon-size:18px;width:18px;height:18px}
+.seg.box{padding:4px;border-radius:24px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:22px}
+.seg button{height:40px;border-radius:18px;text-align:center;font-size:15px;font-weight:500}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.9);color:#15131F}
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.now>div{border-radius:20px;padding:12px;background:var(--in);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1);min-width:0}
+.now b{display:block;font-size:clamp(16px,4.6vw,20px);line-height:26px;font-weight:500;white-space:nowrap;letter-spacing:-.02em}
+.now .s{font-size:14px}
+.read{display:flex;justify-content:space-between;gap:12px;font-size:16px;line-height:22px}
+.plot{position:relative;height:170px;margin:14px 0 0 58px;touch-action:pan-y;cursor:crosshair}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot .y{position:absolute;left:-58px;font-size:13px;line-height:16px;color:var(--sub);pointer-events:none;transform:translateY(-8px);white-space:nowrap}
+.plot .cur{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:1px;background:#fff;pointer-events:none}
+.xl{display:flex;justify-content:space-between;margin:8px 0 0 58px;font-size:13px;line-height:16px;color:var(--sub)}
+.xl.bars{display:grid}.xl.bars span{text-align:center}
+.note{font-size:14px;line-height:19px;color:var(--sub);margin-top:10px}
+.lines{display:flex;flex-direction:column;gap:4px;font-size:17px;line-height:30px;padding:0 4px}
+.vopen{min-width:0;border-radius:18px}
+.three .vact{height:76px;border-radius:22px;grid-auto-flow:row;gap:4px;align-content:center;justify-items:center;text-align:center;font-size:15px;line-height:19px;font-weight:500}
+.b:disabled{opacity:.42;cursor:default}
+.vsec{display:flex;flex-direction:column;gap:10px}
+.vauto{flex:none}.vauto em{font-style:normal}.vauto b{font-weight:500}
+/* iPhone */
+.pho{height:100%;position:relative}
+.page{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:24px 18px calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page>*{flex:none}
+.ttl{font-size:36px;line-height:42px;font-weight:600;letter-spacing:-.03em;margin:0;text-shadow:0 1px 12px rgba(10,8,40,.4)}
+.pho .stack{height:256px;min-height:0;flex:none}
+.pho .days .day:nth-child(n+4),.pho .evs .ev:nth-child(n+4){display:none}
+.pho .pg .big{font-size:42px;line-height:46px}
+.pho .rooms{gap:12px;grid-auto-rows:128px}
+.pho .room,.pho .room .open{border-radius:26px}
+.pho .room .open{padding:15px 16px}
+.pho .room .n{font-size:17px;line-height:21px}.pho .room .st{font-size:14px;line-height:19px}
+.pho .room .tg{left:14px;top:14px;width:44px;height:44px;border-radius:22px}
+.pho .room .tp{right:16px;top:20px;font-size:22px;line-height:32px;font-weight:400}
+.nav{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));height:64px;border-radius:32px;padding:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;font-size:14px;font-weight:500}
+.nav button{border-radius:26px;text-align:center}
+.nav button[aria-current=page]{background:rgba(255,255,255,.9);color:#15131F}
+/* Raum-Fenster */
+.veil{position:absolute;inset:0;z-index:5;background:rgba(8,6,32,.45);display:flex;align-items:center;justify-content:center;animation:fade .2s}
+.sheet{width:min(480px,100%);max-height:calc(100% - 48px);overflow-y:auto;border-radius:36px;padding:24px 20px;display:flex;flex-direction:column;gap:18px;background:rgba(24,20,54,.72);animation:up .28s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
+.sheet>*{flex:none}
+.narrow .veil{align-items:flex-end}
+.narrow .sheet{border-radius:36px 36px 0 0;max-height:calc(100% - 28px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0;font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.03em}
+.x{width:44px;height:44px;border-radius:22px;flex:none}
+.box{border-radius:26px;padding:14px;background:var(--in);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1)}
+.lts{display:flex;flex-direction:column;gap:10px}
+.lt{position:relative;height:56px;width:100%;border-radius:20px;overflow:hidden;background:var(--in);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1);touch-action:pan-y;display:block}
+.lt i{position:absolute;inset:0;background:rgba(150,84,12,.72);transform-origin:left;transform:scaleX(0);transition:transform .2s}
+.lt.drag i{transition:none}
+.lt span{position:relative;display:flex;justify-content:space-between;gap:12px;padding:0 18px;font-size:16px;line-height:56px;pointer-events:none}
+.lt[disabled]{opacity:.5}
+.sheet .scenes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:56px;flex:none}
+.sheet .scenes .b{place-items:center;text-align:center;padding:6px 4px;font-size:15px;min-width:0;overflow:hidden}
+@media (max-height:700px){.tab{padding:14px;gap:14px}.tab .col,.tab .rooms{gap:12px}.tab .pad{padding:14px 16px;gap:10px}.tab .clock .t{font-size:56px}.tab .clock .d{margin-top:4px;font-size:17px}.tab .clock .w{font-size:15px}
+.tab .stack{min-height:0}.tab .pg{padding:12px 18px 24px;gap:6px}.tab .pg .big{font-size:36px;line-height:40px}.tab .days{gap:3px}.tab .days .day:nth-child(n+4){display:none}.tab .spark{min-height:16px}.tab .two b{font-size:18px;line-height:22px}
+.tab .heat .big{font-size:34px;line-height:44px}.tab .rnd{width:44px;height:44px}.tab .three .b{height:44px}.tab .col .scenes{gap:8px;grid-auto-rows:minmax(34px,1fr)}.tab .col .scenes .b{font-size:14px;padding:2px 12px;border-radius:14px}
+.tab .room .open{padding:14px 16px}.tab .room .tg{left:14px;top:14px;width:44px;height:44px}.tab .room .tp{top:16px;font-size:26px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.g{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(30,26,62,.92)}}
+`;
+const W = {"clear-night":["Klar","weather-night"],cloudy:["Bewölkt","weather-cloudy"],fog:["Nebel","weather-fog"],hail:["Hagel","weather-hail"],lightning:["Gewitter","weather-lightning"],"lightning-rainy":["Gewitter","weather-lightning-rainy"],partlycloudy:["Teils bewölkt","weather-partly-cloudy"],pouring:["Starkregen","weather-pouring"],rainy:["Regen","weather-rainy"],snowy:["Schnee","weather-snowy"],"snowy-rainy":["Schneeregen","weather-snowy-rainy"],sunny:["Sonnig","weather-sunny"],windy:["Windig","weather-windy"],"windy-variant":["Windig","weather-windy-variant"],exceptional:["Unwetter","alert-circle-outline"]};
+const VAC = {docked:"Station",cleaning:"Saugt gerade",returning:"Fährt zurück",paused:"Pausiert",idle:"Bereit",error:"Braucht Hilfe",unavailable:"Nicht erreichbar"};
+const bad = (v) => v === undefined || v === null || v === "unavailable" || v === "unknown" || v === "";
+const fmt = (n, d = 0) => Number(n).toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+const el = (tag, cls, kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of [].concat(kids ?? [])) e.append(k); if (tag === "button") e.type = "button"; return e; };
+const icon = (n) => { const i = document.createElement("ha-icon"); i.setAttribute("icon", "mdi:" + n); i.setAttribute("aria-hidden", "true"); return i; };
+const btn = (cls, label, kid, fn) => { const b = el("button", cls, kid); if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
+const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+const seticon = (i, n) => { if (i.getAttribute("icon") !== "mdi:" + n) i.setAttribute("icon", "mdi:" + n); };
+const iso = (d) => d.toISOString();
+
+class GlassHome extends HTMLElement {
+  static getStubConfig() { return {rooms: []}; }
+  constructor() { super(); this.attachShadow({mode: "open"}); this._up = []; this._timers = []; this._tmp = {}; }
+  setConfig(c) {
+    if (!c || !Array.isArray(c.rooms)) throw new Error("glass-home: 'rooms' fehlt in der Konfiguration");
+    this._c = {stack_seconds: 12, stack: ["energy", "weather", "calendar", "appliances"], ...c};
+    this._mode = null; this._ids = null;
+    if (this.isConnected) this._layout();
+  }
+  getCardSize() { return 12; }
+  getGridOptions() { return {columns: "full", rows: "auto"}; }
+  set hass(h) {
+    const o = this._h; this._h = h;
+    if (!o) { this._layout(); this._data(); return; }
+    if (o.connection !== h.connection) this._data();
+    if (!this._ids) this._ids = this._collect();
+    if (this._ids.some((i) => o.states[i] !== h.states[i])) this._update();
+  }
+  get hass() { return this._h; }
+  connectedCallback() {
+    if (!this.style.display) this.style.display = "block";
+    this._ro = new ResizeObserver(() => this._layout()); this._ro.observe(this);
+    this._timers = [setInterval(() => this._tick(), 5000), setInterval(() => this._rotate(), 1000), setInterval(() => this._data(true), 300000)];
+    this._esc = (e) => { if (e.key === "Escape") this._close(); }; window.addEventListener("keydown", this._esc);
+    if (this._h) { this._layout(); this._data(); }
+  }
+  disconnectedCallback() {
+    this._ro?.disconnect(); this._timers.forEach(clearInterval); window.removeEventListener("keydown", this._esc);
+    this._unsub?.then?.((u) => u && u()).catch(() => {}); this._unsub = null;
+  }
+  /* Helfer */
+  _s(id) { return id ? this._h?.states[id] : undefined; }
+  _v(id) { const v = this._s(id)?.state; return bad(v) ? undefined : v; }
+  _n(id) { const v = parseFloat(this._v(id)); return Number.isFinite(v) ? v : undefined; }
+  _call(d, s, data) { return this._h.callService(d, s, data).catch((e) => console.warn("glass-home", d, s, e)); }
+  _collect() { const out = new Set(["sun.sun"]); const walk = (x) => { if (typeof x === "string") { if (/^[a-z_]+\.[a-z0-9_]+$/.test(x)) out.add(x); } else if (x && typeof x === "object") Object.values(x).forEach(walk); }; walk(this._c); if (this._c.vacuum) walk(this._vac()); return [...out]; }
+  _lights(r) { return (r.lights || []).map((l) => typeof l === "string" ? {entity: l} : l); }
+  _update() { for (const f of this._up) { try { f(); } catch (e) { console.warn("glass-home", e); } } }
+  _tick() { this._clock?.(); }
+
+  _layout() {
+    if (!this._c || !this._h) return;
+    const w = this.clientWidth || this.getBoundingClientRect().width; if (!w) return;
+    const mode = w >= (this._c.tablet_width || 900) ? "tab" : "pho";
+    if (mode === this._mode) return;
+    this._mode = mode; this._up = []; this._clock = null; this._veil = null; this._stack = null;
+    const st = el("style"); st.textContent = CSS;
+    const root = el("div", "root" + (mode === "pho" ? " narrow" : "") + (this._c.lite ? " lite" : ""));
+    const bg = el("div", "bg"); bg.style.backgroundImage = `url("${String(this._c.background || BG).replace(/["\\\n]/g, "")}")`;
+    root.append(bg, el("div", "shade"), mode === "tab" ? this._tablet() : this._phone());
+    this._root = root; this.shadowRoot.replaceChildren(st, root);
+    this._up.push(() => root.classList.toggle("night", this._s("sun.sun")?.state === "below_horizon"));
+    this._update(); this._tick(); this._paint();
+  }
+  _tablet() {
+    const c = this._c, focus = c.rooms.find((r) => r.id === c.focus_room) || c.rooms[0];
+    const left = el("div", "col", [this._clockCard(), this._stackCard()]);
+    if (c.vacuum) left.append(this._vacCard());
+    const right = el("div", "col");
+    if (focus?.climate) right.append(this._heatCard(focus));
+    if (c.media) right.append(this._mediaCard(c.media));
+    if (focus?.scenes) { const s = el("div", "g pad", [this._txt("h", "Szenen " + focus.name), this._scenes(focus)]); s.style.cssText = "flex:1;min-height:0"; right.append(s); }
+    return el("div", "tab", [left, this._rooms(), right]);
+  }
+  _phone() {
+    const c = this._c, wrap = el("div", "pho");
+    const sub = el("div", "s"); sub.style.fontSize = "16px"; this._up.push(() => put(sub, this._wtext()));
+    const head = el("div", "", [this._txt("ttl", c.title || "Zuhause", "h1"), sub]);
+    const start = el("div", "page", [head, this._stackCard(), this._rooms()]);
+    if (c.vacuum) start.append(this._vacCard());
+    const klima = el("div", "page", [this._txt("ttl", "Klima", "h1"), ...c.rooms.filter((r) => r.climate).map((r) => this._heatCard(r)), this._temps()]);
+    const energie = el("div", "page", [this._txt("ttl", "Energie", "h1"), this._energyFull()]);
+    const medien = el("div", "page", [this._txt("ttl", "Medien", "h1"), ...(c.media ? [this._mediaCard(c.media)] : []), ...(c.media?.others || []).map((m) => this._mediaCard(m))]);
+    const pages = [["Start", start], ["Klima", klima], ["Energie", energie], ["Medien", medien]];
+    const nav = el("nav", "nav g"); nav.setAttribute("aria-label", "Bereiche");
+    const go = (n) => { pages.forEach(([k, p], i) => { p.hidden = i !== n; const b = nav.children[i]; i === n ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); }); this._paint(); };
+    pages.forEach(([k], i) => nav.append(btn("", null, k, () => go(i))));
+    wrap.append(...pages.map((p) => p[1]), nav); go(0); return wrap;
+  }
+  _txt(cls, t, tag = "div") { const e = el(tag, cls); e.textContent = t; return e; }
+  _wtext() { const w = this._s(this._c.weather); if (!w || bad(w.state)) return ""; const t = this._n(this._c.outdoor) ?? w.attributes.temperature; return `${t === undefined ? "" : fmt(t) + "° draußen, "}${(W[w.state]?.[0] || w.state).toLowerCase()}`; }
+
+  _clockCard() {
+    const t = el("div", "t"), d = el("div", "d"), w = el("div", "w");
+    this._clock = () => { const n = new Date(); put(t, n.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})); put(d, n.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"})); };
+    this._up.push(() => put(w, this._wtext()));
+    return el("div", "clock", [t, d, w]);
+  }
+  _rooms() {
+    return el("div", "rooms", this._c.rooms.map((r) => {
+      const n = this._txt("n", r.name), st = el("div", "st"), tp = el("div", "tp");
+      const tg = btn("tg b", null, icon(r.icon || "home"), () => this._toggle(r));
+      const card = el("div", "room g", [btn("open", r.name + " öffnen", [n, st], () => this._open(r)), tg, tp]);
+      this._up.push(() => {
+        const on = this._s(r.light)?.state === "on" || this._lights(r).some((l) => this._s(l.entity)?.state === "on"), k = this._lights(r).filter((l) => this._s(l.entity)?.state === "on").length;
+        card.classList.toggle("on", on); tg.setAttribute("aria-pressed", on); tg.setAttribute("aria-label", `Licht ${r.name} ${on ? "ausschalten" : "einschalten"}`);
+        const win = this._s(r.window)?.state === "on" ? ", Fenster offen" : "";
+        put(st, (on ? (k === 1 ? "1 Lampe an" : (k || "") + " Lampen an") : "Licht aus") + win);
+        const v = this._n(r.temperature); put(tp, v === undefined ? "" : fmt(v, 1) + "°");
+      });
+      return card;
+    }));
+  }
+  _toggle(r) {
+    const on = this._s(r.light)?.state === "on" || this._lights(r).some((l) => this._s(l.entity)?.state === "on");
+    const ids = on ? [r.light, ...this._lights(r).filter((l) => this._s(l.entity)?.state === "on").map((l) => l.entity)] : [r.light || this._lights(r).map((l) => l.entity)].flat();
+    this._call("light", on ? "turn_off" : "turn_on", {entity_id: [...new Set(ids.filter(Boolean))]});
+  }
+  _scenes(r) {
+    const box = el("div", "scenes", (r.scenes || []).map((s) => btn("b", null, s.name, () => this._call("scene", "turn_on", {entity_id: s.entity}))));
+    box.append(btn("b", null, "Alles aus", () => this._call("light", "turn_off", {entity_id: [r.light, ...this._lights(r).map((l) => l.entity)].filter(Boolean)})));
+    return box;
+  }
+  _heat(r) {
+    const big = el("div", "big"); big.setAttribute("aria-live", "polite");
+    const step = (dir) => {
+      const c = this._s(r.climate); if (!c || bad(c.state)) return; const a = c.attributes;
+      const cur = this._tmp[r.climate]?.v ?? a.temperature ?? a.current_temperature ?? 20, sz = a.target_temp_step || 0.5;
+      const v = Math.min(a.max_temp ?? 25, Math.max(a.min_temp ?? 5, Math.round((cur + dir * sz) / sz) * sz));
+      clearTimeout(this._tmp[r.climate]?.t);
+      const t = setTimeout(() => { this._call("climate", "set_temperature", {entity_id: r.climate, temperature: v}); this._tmp[r.climate].t = setTimeout(() => { delete this._tmp[r.climate]; this._update(); }, 6000); }, 900);
+      this._tmp[r.climate] = {v, t}; this._update();
+    };
+    this._up.push(() => {
+      const c = this._s(r.climate), p = this._tmp[r.climate];
+      if (p && c?.attributes.temperature === p.v) { /* bestätigt */ }
+      put(big, p ? fmt(p.v, 1) + "°" : !c || bad(c.state) ? "–" : c.state === "off" ? "Aus" : c.attributes.temperature == null ? "Auto" : fmt(c.attributes.temperature, 1) + "°");
+    });
+    return el("div", "heat", [btn("rnd b", "Kälter in " + r.name, "−", () => step(-1)), big, btn("rnd b", "Wärmer in " + r.name, "+", () => step(1))]);
+  }
+  _heatCard(r) {
+    const s = el("div", "s");
+    this._up.push(() => { const c = this._s(r.climate), a = c?.attributes || {}; put(s, !c || bad(c.state) ? "Nicht erreichbar" : `${fmt(a.current_temperature ?? 0, 1)}° gemessen${a.hvac_action === "heating" ? ", heizt" : ""}`); });
+    return el("div", "g pad", [el("div", "", [this._txt("h", "Heizung " + r.name), s]), this._heat(r)]);
+  }
+  _temps() {
+    const box = el("div", "g pad", this._txt("h", "Alle Räume")); const list = el("div", "days"); box.append(list);
+    this._c.rooms.filter((r) => r.temperature).forEach((r) => { const v = el("span"); const line = el("div", "row", [this._txt("grow", r.name), v]); line.style.cssText = "font-size:17px;line-height:30px"; list.append(line);
+      this._up.push(() => { const t = this._n(r.temperature), h = this._n(r.humidity); put(v, (t === undefined ? "–" : fmt(t, 1) + "°") + (h === undefined ? "" : `, ${fmt(h)} %`)); }); });
+    return box;
+  }
+  _mediaCard(m) {
+    const h = el("div", "h"), s = el("div", "s"), bar = el("i"), pi = icon("play");
+    const pick = () => { const l = [m.player, ...(m.players || [])].filter(Boolean); return l.find((i) => this._s(i)?.state === "playing") || l.find((i) => ["paused", "buffering"].includes(this._s(i)?.state)) || l.find((i) => this._v(i) && this._v(i) !== "off") || l[0]; };
+    const vol = () => m.volume || pick();
+    const pb = btn("b hot", "Wiedergabe", pi, () => this._call("media_player", "media_play_pause", {entity_id: pick()}));
+    this._up.push(() => {
+      const p = this._s(pick()), a = p?.attributes || {}, on = p && !bad(p.state) && !["off", "idle", "standby"].includes(p.state);
+      put(h, m.name || a.friendly_name || "Medien"); put(s, on ? a.media_title || ({playing: "Läuft", paused: "Pausiert", buffering: "Lädt"}[p.state] || "An") : "Aus");
+      seticon(pi, p?.state === "playing" ? "pause" : "play"); pb.setAttribute("aria-label", p?.state === "playing" ? "Pause" : "Wiedergabe");
+      const v = this._s(vol())?.attributes.volume_level; bar.style.transform = `scaleX(${Number.isFinite(v) ? v : 0})`;
+    });
+    const step = (d) => this._call("media_player", d > 0 ? "volume_up" : "volume_down", {entity_id: vol()});
+    return el("div", "g pad", [el("div", "", [h, s]), el("div", "bar", bar), el("div", "three", [btn("b", "Leiser", icon("volume-minus"), () => step(-1)), pb, btn("b", "Lauter", icon("volume-plus"), () => step(1))])]);
+  }
+  _vacCard() {
+    const c = this._c.vacuum, s = el("div", "s"), ic = icon("play");
+    const b = btn("rnd b", "Saugen starten", ic, () => this._call("vacuum", this._s(c.entity)?.state === "cleaning" ? "return_to_base" : "start", {entity_id: c.entity}));
+    this._up.push(() => { const v = this._s(c.entity)?.state, p = this._n(c.battery); put(s, (VAC[v] || v || "–") + (p === undefined ? "" : `, ${fmt(p)} %`)); seticon(ic, v === "cleaning" ? "home-import-outline" : "play"); b.setAttribute("aria-label", v === "cleaning" ? "Zur Station schicken" : "Saugen starten"); b.disabled = !v || bad(v); });
+    const full = el("div", "s"); this._up.push(() => { const d = this._day(this._vac().full); full.hidden = !d; put(full, "Komplett: " + d); });
+    const open = btn("grow row vopen", (c.name || "Roborock") + " öffnen", [icon("robot-vacuum"), el("div", "grow", [this._txt("h", c.name || "Roborock"), s, full])], () => this._openVac());
+    const e = el("div", "g row", [open, b]); e.style.padding = "14px 16px 14px 20px"; return e;
+  }
+  /* Zugehörige Entitäten findet die Karte über den Namen des Saugers */
+  _vac() {
+    const c = this._c.vacuum || {}, n = (c.entity || "").split(".")[1], f = (k) => c[k] || `sensor.${n}_${k}`;
+    return {start: f("last_clean_start"), dur: f("last_clean_duration"), area: f("last_clean_area"), nowArea: f("current_clean_area"), nowDur: f("current_clean_duration"), main: f("main_brush_remaining"), side: f("side_brush_remaining"), filter: f("filter_remaining"), sens: f("sensor_dirty_remaining"), full: c.last_full, auto: c.automation};
+  }
+  _day(id, time) {
+    const v = this._v(id); if (!v) return ""; const d = new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? v + "T00:00:00" : v); if (isNaN(d)) return "";
+    const k = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5), t = k === 0 ? "heute" : k === 1 ? "gestern" : d.toLocaleDateString("de-DE", {day: "numeric", month: "long"});
+    return time ? `${t}, ${d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})} Uhr` : t;
+  }
+  _openVac() {
+    const c = this._c.vacuum, m = this._vac(), id = {entity_id: c.entity}, st = () => this._s(c.entity)?.state;
+    this._sheet(c.name || "Roborock", (sub) => {
+      const busy = () => ["cleaning", "paused", "returning"].includes(st());
+      const secs = (v) => v === undefined ? "–" : v < 60 ? "unter 1 min" : fmt(Math.round(v / 60)) + " min";
+      this._up.push(() => { const v = st(), p = this._n(c.battery), a = this._n(m.nowArea); put(sub, [VAC[v] || v || "–", v === "cleaning" && a !== undefined ? fmt(a, 1) + " m²" : "", p === undefined ? "" : fmt(p) + " % Akku"].filter(Boolean).join(", ")); });
+      const act = (ic, t, fn, on) => { const i = icon(ic), l = el("span"); put(l, t); const b = btn("b vact", null, [i, l], fn); this._up.push(() => { b.disabled = !this._v(c.entity) || !on(b, i, l); }); return b; };
+      const top = el("div", "three vtop", [
+        act("play", "Alles saugen", () => this._call("vacuum", "start", id), () => !busy()),
+        act("pause", "Pause", () => this._call("vacuum", st() === "paused" ? "start" : "pause", id), (b, i, l) => { const p = st() === "paused"; seticon(i, p ? "play" : "pause"); put(l, p ? "Weiter" : "Pause"); return p || st() === "cleaning"; }),
+        act("home-import-outline", "Zur Station", () => this._call("vacuum", "return_to_base", id), () => ["cleaning", "paused", "idle", "error"].includes(st()))]);
+      const kids = [top];
+      if (c.rooms?.length) { const g = el("div", "scenes", c.rooms.map((r) => { const b = btn("b", r.name + " saugen", r.name, () => this._call("xiaomi_miio", "vacuum_clean_segment", {...id, segments: [].concat(r.segment)})); this._up.push(() => { b.disabled = !this._v(c.entity) || busy(); }); return b; })); kids.push(el("div", "vsec", [this._txt("h", "Nur einen Raum"), g])); }
+      if (m.auto) { const v = el("em"), b = el("button", "lt vauto", [el("i"), el("span", "", [this._txt("", "Automatisch, wenn alle weg sind", "b"), v])]); b.addEventListener("click", () => this._call("automation", this._s(m.auto)?.state === "on" ? "turn_off" : "turn_on", {entity_id: m.auto})); this._up.push(() => { const on = this._s(m.auto)?.state === "on"; b.disabled = !this._v(m.auto); put(v, b.disabled ? "Nicht erreichbar" : on ? "An" : "Aus"); b.firstChild.style.transform = `scaleX(${on ? 1 : 0})`; b.setAttribute("aria-pressed", on); }); kids.push(b); }
+      const line = (n, f) => { const v = el("span"); this._up.push(() => put(v, f() || "–")); return el("div", "row", [this._txt("grow", n), v]); };
+      kids.push(el("div", "lines", [this._txt("h", "Zuletzt"), ...(m.full ? [line("Ganze Wohnung", () => this._day(m.full))] : []), line("Letzte Fahrt", () => this._day(m.start, true)), line("Dauer", () => secs(this._n(m.dur))), line("Fläche", () => { const a = this._n(m.area); return a === undefined ? "" : fmt(a, 1) + " m²"; })]));
+      const parts = [["Hauptbürste", m.main], ["Seitenbürste", m.side], ["Filter", m.filter], ["Sensoren reinigen", m.sens]].filter((x) => this._s(x[1]));
+      if (parts.length) kids.push(el("div", "lines", [this._txt("h", "Wartung"), ...parts.map(([n, i]) => line(n, () => { const v = this._n(i); return v === undefined ? "" : v <= 0 ? "jetzt fällig" : `in ${fmt(Math.max(1, Math.round(v / 3600)))} Stunden`; }))]));
+      return kids;
+    });
+  }
+  /* Smart Stack */
+  _grid() { const l = [].concat(this._c.energy?.grid || []).map((i) => this._n(i)).filter((x) => x !== undefined); return l.length ? l.reduce((a, b) => a + b, 0) : undefined; }
+  _power(w) { return w === undefined ? "–" : Math.abs(w) >= 1000 ? fmt(Math.abs(w) / 1000, 2) + " kW" : fmt(Math.abs(w)) + " W"; }
+  _energyBody() {
+    const e = this._c.energy || {}, big = el("div", "big"), s = el("div", "s"), a = el("b"), b = el("b");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "spark"); svg.setAttribute("viewBox", "0 0 300 80"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Stromverbrauch der letzten 24 Stunden");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); for (const [k, v] of Object.entries({fill: "none", stroke: "#BFDCFF", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke"})) p.setAttribute(k, v); svg.append(p);
+    this._up.push(() => { const g = this._grid(); put(big, this._power(g)); put(s, g !== undefined && g < -5 ? "Einspeisung ins Netz" : "Bezug aus dem Netz"); put(a, this._power(this._n(e.solar))); const q = this._n(e.battery); put(b, q === undefined ? "–" : fmt(q) + " %"); if (this._path) p.setAttribute("d", this._path); });
+    return [el("div", "", [big, s]), svg, el("div", "two", [el("div", "", [a, this._txt("s", "Solar")]), el("div", "", [b, this._txt("s", "Solarbank")])])];
+  }
+  _head(t, r) { const x = this._txt("s", r); const l = el("div", "row", [this._txt("h grow", t), x]); return l; }
+  _energyFull() {
+    const more = btn("more", "Energie-Details öffnen", ["Details", icon("chevron-right")], (e) => { e.stopPropagation(); this._openEnergy(); });
+    const box = el("div", "g pad tap", [el("div", "row", [this._txt("h grow", "Strom"), more]), ...this._energyBody()]), sp = box.querySelector(".spark"); sp.style.cssText = "height:150px;max-height:none;flex:none"; box.addEventListener("click", () => this._openEnergy());
+    for (const x of this._c.energy?.details || []) { const v = el("span"), line = el("div", "row", [this._txt("grow", x.name), v]); line.style.fontSize = "17px"; box.append(line); this._up.push(() => { const o = this._s(x.entity), n = this._n(x.entity); put(v, n === undefined ? "–" : `${fmt(n, n % 1 && Math.abs(n) < 1000 ? 1 : 0)} ${o.attributes.unit_of_measurement || ""}`); }); }
+    return box;
+  }
+  _stackCard() {
+    const track = el("div", "track"), dots = el("div", "dots"), box = el("div", "stack g", [track, dots]); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Wechselnde Infos");
+    const mk = {
+      energy: () => {
+        const more = btn("more", "Energie-Details öffnen", ["Details", icon("chevron-right")], (e) => { e.stopPropagation(); this._openEnergy(); });
+        const n = el("div", "pg tap", [el("div", "row", [this._txt("h grow", "Energie"), more]), ...this._energyBody()]); n.addEventListener("click", () => { if (!this._stack?.moved) this._openEnergy(); }); return {n};
+      },
+      weather: () => {
+        const big = el("div", "big"), s = el("div", "s"), ic = icon("weather-cloudy"), days = el("div", "days"); ic.style.cssText = "--mdc-icon-size:52px;width:52px;height:52px";
+        this._up.push(() => {
+          const w = this._s(this._c.weather); if (!w) return; put(big, fmt(this._n(this._c.outdoor) ?? w.attributes.temperature ?? 0) + "°"); put(s, W[w.state]?.[0] || w.state); seticon(ic, W[w.state]?.[1] || "weather-cloudy");
+          const f = this._fc || []; if (days._k === f) return; days._k = f;
+          days.replaceChildren(...f.slice(0, 5).map((x, i) => { const d = new Date(x.datetime), i2 = icon(W[x.condition]?.[1] || "weather-cloudy"); return el("div", "day", [this._txt("", i ? d.toLocaleDateString("de-DE", {weekday: "short"}) : "Heute"), i2, this._txt("lo", x.templow == null ? "" : fmt(x.templow) + "°"), this._txt("", fmt(x.temperature) + "°")]); }));
+        });
+        const top = el("div", "row", [el("div", "grow", [big, s]), ic]); return {n: el("div", "pg", [this._head("Wetter", this._c.weather_name || ""), top, days])};
+      },
+      calendar: () => {
+        const list = el("div", "evs");
+        this._up.push(() => {
+          const e = this._ev; if (list._k === e && e !== undefined) return; list._k = e;
+          const none = !this._cals().length;
+          if (none || !e || !e.length) { const t = this._txt("s", none ? "Noch kein Kalender verbunden." : e ? "Keine Termine in den nächsten 14 Tagen." : "Termine werden geladen."); t.style.whiteSpace = "normal"; list.replaceChildren(t); return; }
+          list.replaceChildren(...e.slice(0, 6).map((x) => el("div", "ev", [el("i"), el("div", "", [this._txt("", x.summary || "Termin", "b"), this._txt("s", this._when(x))])])));
+        });
+        return {n: el("div", "pg", [this._head("Termine", ""), list])};
+      },
+      appliances: () => {
+        const list = el("div", "evs"), state = (a) => a.state ? String(this._v(a.state)).toLowerCase() : this._n(a.progress) === undefined ? "" : "run", act = () => (this._c.appliances || []).filter((a) => ["run", "delayedstart", "pause", "finished"].includes(state(a)));
+        this._up.push(() => list.replaceChildren(...act().map((a) => { const p = this._n(a.progress), f = this._v(a.finish), st = state(a); const t = st === "finished" ? "Fertig" : st === "delayedstart" ? "Startet später" : st === "pause" ? "Pausiert" : [p === undefined ? "Läuft" : fmt(p) + " %", f && !isNaN(new Date(f)) ? "fertig um " + new Date(f).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) : ""].filter(Boolean).join(", "); return el("div", "ev", [el("i"), el("div", "", [this._txt("", a.name, "b"), this._txt("s", t)])]); })));
+        return {n: el("div", "pg", [this._head("Haushalt", ""), list]), show: () => act().length > 0};
+      }
+    };
+    const pg = this._c.stack.filter((k) => mk[k]).map((k) => mk[k]()); pg.forEach((p) => track.append(p.n));
+    const S = this._stack = {track, dots, pg, i: 0, last: Date.now(), hold: 0, box};
+    const count = () => pg.filter((p) => !p.n.hidden).length;
+    const hold = () => { S.hold = Date.now() + 30000; };
+    S.go = (i) => { S.i = Math.max(0, Math.min(count() - 1, i)); track.style.transform = `translate3d(${-100 * S.i}%,0,0)`; [...dots.children].forEach((d, j) => { d.firstChild.classList.toggle("a", j === S.i); d.setAttribute("aria-current", j === S.i); }); };
+    this._up.push(() => {
+      const cur = pg.filter((p) => !p.n.hidden)[S.i]; let ch = false;
+      pg.forEach((p) => { const h = p.show ? !p.show() : false; if (p.n.hidden !== h) { p.n.hidden = h; ch = true; } });
+      const n = count(); if (!ch && dots.children.length === n) return;
+      dots.replaceChildren(...Array.from({length: n}, (_, i) => btn("", `Seite ${i + 1}`, el("i"), () => { hold(); S.go(i); })));
+      S.go(Math.max(0, pg.filter((p) => !p.n.hidden).indexOf(cur)));
+    });
+    /* Wischen mit Finger, Stift und Maus */
+    let g = null;
+    box.addEventListener("pointerdown", (e) => { if (e.button || !e.isPrimary || e.target.closest("button")) return; hold(); S.moved = false; g = {id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, on: false}; });
+    box.addEventListener("pointermove", (e) => {
+      if (!g || g.id !== e.pointerId) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 6) return; g.on = true; S.moved = true; track.classList.add("drag"); try { box.setPointerCapture(e.pointerId); } catch (_) {} }
+      const edge = (S.i === 0 && dx > 0) || (S.i === count() - 1 && dx < 0); g.dx = dx;
+      track.style.transform = `translate3d(calc(${-100 * S.i}% + ${edge ? dx * .3 : dx}px),0,0)`;
+    });
+    const end = (e) => { if (!g || g.id !== e.pointerId) return; const {on, dx, t} = g; g = null; if (!on) return; track.classList.remove("drag"); hold(); const v = Math.abs(dx) / Math.max(1, e.timeStamp - t); S.go(S.i + (Math.abs(dx) > box.clientWidth * .25 || (v > .3 && Math.abs(dx) > 24) ? -Math.sign(dx) : 0)); };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    /* iOS: waagerechtes Wischen nicht an die App weitergeben */
+    box.addEventListener("touchmove", (e) => { if (g?.on && e.cancelable) e.preventDefault(); e.stopPropagation(); }, {passive: false});
+    /* Trackpad: zwei Finger */
+    let wx = 0, wt = 0; box.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); hold(); const n = e.timeStamp; if (n - wt < 600) return; wx += e.deltaX; if (Math.abs(wx) > 40) { S.go(S.i + Math.sign(wx)); wx = 0; wt = n; } }, {passive: false});
+    box.tabIndex = 0; box.addEventListener("keydown", (e) => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { e.preventDefault(); hold(); this._step(d); } });
+    return box;
+  }
+  _step(d) {
+    const S = this._stack; if (!S) return; const n = S.pg.filter((p) => !p.n.hidden).length; if (n < 2) return;
+    S.last = Date.now(); S.go((S.i + d + n) % n);
+  }
+  _rotate() {
+    const S = this._stack, now = Date.now(); if (!S || !this._c.stack_seconds || document.hidden || this._veil || S.hold > now || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (now - Math.max(S.last, S.hold) >= this._c.stack_seconds * 1000) this._step(1);
+  }
+  /* Daten: Vorhersage, Verlauf, Kalender */
+  _cals() { const c = this._c.calendars; return c?.length ? c : Object.keys(this._h?.states || {}).filter((i) => i.startsWith("calendar.")); }
+  _when(x) {
+    const a = x.start.dateTime || x.start.date || x.start, all = !!x.start.date || /^\d{4}-\d\d-\d\d$/.test(a), d = new Date(all ? a + "T00:00:00" : a), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const k = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 864e5), day = k <= 0 ? "Heute" : k === 1 ? "Morgen" : d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"});
+    return all ? day + ", ganztägig" : `${day}, ${d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})}`;
+  }
+  _data(poll) {
+    const h = this._h, c = this._c; if (!h || !c || !this.isConnected) return;
+    if (c.weather && !poll) {
+      this._unsub?.then?.((u) => u && u()).catch(() => {});
+      this._unsub = h.connection.subscribeMessage((m) => { this._fc = m.forecast || []; this._update(); }, {type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: c.weather}).catch(() => null);
+    }
+    const ids = [].concat(c.energy?.grid || []);
+    if (ids.length) h.callWS({type: "recorder/statistics_during_period", start_time: iso(new Date(Date.now() - 864e5)), statistic_ids: ids, period: "5minute", types: ["mean"]}).then((r) => {
+      const m = new Map(); for (const i of ids) for (const x of r[i] || []) m.set(x.start, (m.get(x.start) || 0) + (x.mean || 0));
+      let v = [...m.entries()].sort((a, b) => a[0] - b[0]); const q = Math.max(1, Math.ceil(v.length / 72)), g = []; for (let i = 0; i < v.length; i += q) { const s = v.slice(i, i + q); g.push([+new Date(s[0][0]), s.reduce((a, b) => a + b[1], 0) / s.length]); }
+      if (g.length > 1) { const ys = g.map((p) => p[1]), lo = Math.min(0, ...ys), hi = Math.max(...ys, lo + 1), a = Date.now() - 864e5; this._path = g.map(([t, y], i) => `${i ? "L" : "M"}${Math.max(0, (t - a) / 864e5 * 300).toFixed(1)} ${(76 - (y - lo) / (hi - lo) * 72).toFixed(1)}`).join(" "); this._update(); }
+    }).catch((e) => console.warn("glass-home Verlauf", e));
+    const cal = this._cals();
+    if (cal.length) { const a = new Date(), z = new Date(Date.now() + 14 * 864e5); Promise.all(cal.map((i) => h.callApi("GET", `calendars/${i}?start=${encodeURIComponent(iso(a))}&end=${encodeURIComponent(iso(z))}`).catch(() => []))).then((l) => { this._ev = l.flat().sort((x, y) => new Date(x.start.dateTime || x.start.date) - new Date(y.start.dateTime || y.start.date)); this._update(); }); }
+  }
+  _paint() { this._update(); }
+  /* Raum-Fenster */
+  _open(r) {
+    this._sheet(r.name, (sub) => {
+    this._up.push(() => { const h = this._n(r.humidity), t = this._n(r.temperature), w = this._v(r.window); put(sub, [t === undefined ? "" : fmt(t, 1) + "°", h === undefined ? "" : fmt(h) + " % Luftfeuchte", w ? (w === "on" ? "Fenster offen" : "Fenster zu") : ""].filter(Boolean).join(", ")); });
+      const kids = []; if (r.climate) kids.push(el("div", "box", this._heat(r)));
+      kids.push(this._scenes(r)); if (r.lights?.length) kids.push(el("div", "lts", this._lights(r).map((l) => this._light(l))));
+      return kids;
+    });
+  }
+  _sheet(title, build) {
+    this._close(true); const mark = this._up.length, back = this.shadowRoot.activeElement;
+    const sub = el("div", "s"), x = btn("x b", "Schließen", icon("close"), () => this._close());
+    const sheet = el("div", "sheet g", [el("div", "row", [el("div", "grow", [this._txt("", title, "h2"), sub]), x]), ...build(sub)]); sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", title);
+    const veil = el("div", "veil", sheet); veil.addEventListener("click", (e) => { if (e.target === veil) this._close(); });
+    veil.addEventListener("keydown", (e) => { if (e.key !== "Tab") return; const f = [...sheet.querySelectorAll("button:not([disabled])")], a = this.shadowRoot.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } });
+    this._veil = {veil, mark, back}; this._root.append(veil); this._update(); x.focus({preventScroll: true});
+  }
+  _close(quiet) { const v = this._veil; if (!v) return; this._veil = null; v.veil.remove(); this._up.length = v.mark; if (!quiet) v.back?.focus?.({preventScroll: true}); if (this._stack) this._stack.last = Date.now(); }
+  /* Energie-Fenster */
+  _alt(id, a, b) { const n = id && id.endsWith(a) ? id.slice(0, -a.length) + b : null; return n && this._s(n) ? n : null; }
+  _meters() {
+    const e = this._c.energy || {}, g = [].concat(e.grid || []);
+    return {in: e.import ? [].concat(e.import) : g.map((i) => this._alt(i, "_power", "_energy")).filter(Boolean), out: e.export ? [].concat(e.export) : g.map((i) => this._alt(i, "_power", "_energy_returned")).filter(Boolean),
+      sun: [e.yield || (e.details || []).map((d) => d.entity).find((i) => i.endsWith("_yield_total"))].filter(Boolean), home: e.home || this._alt(e.solar, "_sb_solar_power", "_home_demand")};
+  }
+  _openEnergy() {
+    const e = this._c.energy || {}, m = this._meters(); let range = "24", token = 0;
+    this._sheet("Energie", (sub) => {
+      this._up.push(() => { const g = this._grid(); put(sub, g === undefined ? "Keine aktuellen Werte" : `${this._power(g)} ${g < -5 ? "Einspeisung" : "Netzbezug"} gerade`); });
+      const seg = el("div", "seg box"), read = el("div", "read"), rl = el("span"), rv = el("b"), plot = el("div", "plot"), xl = el("div", "xl"), note = el("div", "note"), tiles = el("div", "now"); read.append(rl, rv); note.hidden = true;
+      const T = ["Netzbezug", "Solarertrag", "Eingespeist"].map((n) => { const b = this._txt("", "–", "b"); tiles.append(el("div", "", [b, this._txt("s", n)])); return b; });
+      const kwh = (v) => v === undefined ? "–" : fmt(v, v < 100 ? 1 : 0) + " kWh";
+      const load = async () => {
+        const my = ++token, day = range !== "24", n = +range, t1 = new Date(), t0 = new Date(); if (day) { t0.setHours(0, 0, 0, 0); t0.setDate(t0.getDate() - n + 1); } else t0.setTime(t1 - 864e5);
+        [...seg.children].forEach((b) => b.setAttribute("aria-pressed", b.value === range)); T.forEach((b) => put(b, "–")); note.hidden = true; plot.replaceChildren(); xl.replaceChildren(); put(rl, "Wird geladen"); put(rv, "");
+        const all = [...m.in, ...m.out, ...m.sun], grid = [].concat(e.grid || []), ask = (ids, period, type) => ids.length ? this._h.callWS({type: "recorder/statistics_during_period", start_time: iso(t0), statistic_ids: ids, period, types: [type], ...(type === "change" ? {units: {energy: "kWh"}} : {})}) : Promise.resolve({});
+        let ch, pw; try { [ch, pw] = await Promise.all([ask(all, day ? "day" : "hour", "change"), day ? {} : ask(grid, "5minute", "mean")]); } catch (x) { console.warn("glass-home Energie", x); if (my === token) put(rl, "Verlauf konnte nicht geladen werden"); return; }
+        if (my !== token || !plot.isConnected) return;
+        const add = (res, ids, k) => { const o = new Map(); for (const i of ids) for (const x of res[i] || []) if (x[k] != null) o.set(+new Date(x.start), (o.get(+new Date(x.start)) || 0) + x[k]); return o; };
+        const total = (ids) => { const o = add(ch, ids, "change"); return o.size ? [...o.values()].reduce((a, b) => a + b, 0) : undefined; };
+        [m.in, m.sun, m.out].forEach((ids, i) => put(T[i], kwh(total(ids))));
+        const src = [...(day ? add(ch, m.in, "change") : add(pw, grid, "mean")).entries()].sort((a, b) => a[0] - b[0]);
+        if (!src.length) { put(rl, "Noch keine Aufzeichnung für diesen Zeitraum"); return; }
+        this._chart({plot, xl, rl, rv, src, day, n, t0: +t0, t1: +t1, kwh});
+        if (src[0][0] - t0 > (day ? 864e5 / 2 : 36e5)) { note.hidden = false; put(note, `Aufzeichnung erst seit ${new Date(src[0][0]).toLocaleString("de-DE", day ? {day: "numeric", month: "long"} : {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"})}${day ? "" : " Uhr"}.`); }
+      };
+      for (const [v, t] of [["24", "24 Stunden"], ["7", "7 Tage"], ["30", "30 Tage"]]) { const b = btn("", null, t, () => { range = v; load(); }); b.value = v; seg.append(b); }
+      const line = (name, f) => { const v = el("span"); this._up.push(() => put(v, f())); return el("div", "row", [this._txt("grow", name), v]); };
+      const w = (id) => () => { const v = this._n(id); return v === undefined ? "–" : (v < 0 ? "−" : "") + this._power(v); };
+      const jetzt = el("div", "lines", [this._txt("h", "Jetzt")]);
+      if (m.home) jetzt.append(line("Hausverbrauch", w(m.home)));
+      if (e.solar) jetzt.append(line("Solar", w(e.solar)));
+      if (e.battery) jetzt.append(line("Solarbank", () => { const v = this._n(e.battery); return v === undefined ? "–" : fmt(v) + " %"; }));
+      [].concat(e.grid || []).forEach((id, i, a) => { if (a.length > 1) jetzt.append(line("Phase " + (/_phase_([abc])_/.exec(id)?.[1].toUpperCase() || i + 1), w(id))); });
+      const ges = el("div", "lines", [this._txt("h", "Gesamt"), ...(e.details || []).map((x) => line(x.name, () => { const v = this._n(x.entity); return v === undefined ? "–" : `${fmt(v, v % 1 && Math.abs(v) < 1000 ? 1 : 0)} ${this._s(x.entity).attributes.unit_of_measurement || ""}`; }))]);
+      queueMicrotask(load);
+      return [seg, el("div", "box", [read, plot, xl, note]), tiles, jetzt, ...(e.details?.length ? [ges] : [])];
+    });
+  }
+  _chart({plot, xl, rl, rv, src, day, n, t0, t1, kwh}) {
+    const NS = "http://www.w3.org/2000/svg", mk = (t, a) => { const x = document.createElementNS(NS, t); for (const k in a) x.setAttribute(k, a[k]); return x; };
+    let it; if (day) { const o = new Map(src.map(([t, v]) => [new Date(t).toDateString(), v])); it = Array.from({length: n}, (_, i) => { const d = new Date(t0); d.setDate(d.getDate() + i); return {t: +d, v: o.get(d.toDateString()), x: (i + .5) / n * 100}; }); }
+    else { const g = []; for (let i = 0; i < src.length; i += 2) { const p = src.slice(i, i + 2); g.push({t: p[0][0], v: p.reduce((a, b) => a + b[1], 0) / p.length}); } it = g.map((p) => ({...p, x: Math.max(0, Math.min(100, (p.t - t0) / (t1 - t0) * 100))})); }
+    const vals = it.map((p) => p.v).filter((v) => v !== undefined), nice = (v) => { const e = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].find((k) => k * e >= v) * e; };
+    const hi = nice(Math.max(day ? .1 : 50, ...vals)), mn = Math.min(0, ...vals), lo = mn < 0 ? -nice(-mn) : 0, y = (v) => 100 - (v - lo) / (hi - lo) * 100;
+    const svg = mk("svg", {viewBox: "0 0 100 100", preserveAspectRatio: "none", role: "img", "aria-label": day ? `Netzbezug pro Tag, ${n} Tage` : "Netzleistung der letzten 24 Stunden"});
+    const lab = (v) => day ? fmt(v, v < 10 && v % 1 ? 1 : 0) + " kWh" : (v < 0 ? "−" : "") + this._power(v);
+    for (const v of new Set([hi, (hi + lo) / 2, 0, lo])) { if (v !== 0 && v !== hi && v !== lo && Math.abs(y(v) - y(0)) < 15) continue; svg.append(mk("line", {x1: 0, x2: 100, y1: y(v), y2: y(v), stroke: "#fff", "stroke-opacity": v === 0 ? .5 : .18, "stroke-width": 1, "vector-effect": "non-scaling-stroke"})); if (v !== 0) { const l = this._txt("y", lab(v)); l.style.top = y(v) + "%"; plot.append(l); } }
+    if (day) for (const p of it) { if (p.v === undefined) continue; const bw = 100 / n * .64; svg.append(mk("rect", {x: p.x - bw / 2, width: bw, y: y(p.v), height: Math.max(.6, 100 - y(p.v)), fill: "#BFDCFF"})); }
+    else { let d = ""; it.forEach((p, i) => { d += `${i && p.t - it[i - 1].t < 18e5 ? "L" : "M"}${p.x.toFixed(2)} ${y(p.v).toFixed(2)}`; }); svg.append(mk("path", {d, fill: "none", stroke: "#BFDCFF", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke"})); }
+    plot.prepend(svg); const cur = el("div", "cur"); cur.hidden = true; plot.append(cur);
+    xl.className = "xl" + (day ? " bars" : ""); xl.style.gridTemplateColumns = day ? `repeat(${n},minmax(0,1fr))` : "";
+    if (day) xl.append(...it.map((p, i) => { const s = this._txt("", n === 7 ? new Date(p.t).toLocaleDateString("de-DE", {weekday: "short"}) : i % 7 === 3 ? new Date(p.t).toLocaleDateString("de-DE", {day: "numeric", month: "numeric"}) : "", "span"); s.style.whiteSpace = "nowrap"; if (n > 7) { s.style.overflow = "visible"; s.style.display = "flex"; s.style.justifyContent = "center"; } return s; }));
+    else xl.append(...[0, 1 / 3, 2 / 3, 1].map((k) => this._txt("", k === 1 ? "Jetzt" : new Date(t0 + (t1 - t0) * k).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}), "span")));
+    const base = () => { cur.hidden = true; if (day) { const k = vals.length; put(rl, "Netzbezug pro Tag"); put(rv, "Ø " + kwh(vals.reduce((a, b) => a + b, 0) / k)); } else { put(rl, "Netzleistung"); put(rv, "Spitze " + this._power(Math.max(...vals))); } };
+    const at = (ev) => { const b = plot.getBoundingClientRect(), q = (ev.clientX - b.left) / b.width * 100, p = it.reduce((a, c) => Math.abs(c.x - q) < Math.abs(a.x - q) ? c : a); cur.hidden = false; cur.style.left = p.x + "%"; put(rl, day ? new Date(p.t).toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "long"}) : new Date(p.t).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) + " Uhr"); put(rv, p.v === undefined ? "Keine Daten" : day ? kwh(p.v) : (p.v < 0 ? "Einspeisung " : "") + this._power(p.v)); };
+    plot.onpointerdown = at; plot.onpointermove = at; plot.onpointerleave = (ev) => { if (ev.pointerType === "mouse") base(); }; base();
+  }
+  _light(l) {
+    const fill = el("i"), nm = el("span"), a = el("b"), z = el("em"); a.style.fontWeight = 500; z.style.fontStyle = "normal"; nm.append(a, z);
+    const b = el("button", "lt", [fill, nm]); let drag = null;
+    const dim = () => (this._s(l.entity)?.attributes.supported_color_modes || []).some((m) => m !== "onoff");
+    const pct = () => { const s = this._s(l.entity); return s?.state !== "on" ? 0 : dim() ? Math.max(1, Math.round((s.attributes.brightness ?? 255) / 2.55)) : 100; };
+    const show = (p) => { fill.style.transform = `scaleX(${p / 100})`; put(z, p ? (dim() ? p + " %" : "An") : "Aus"); };
+    const set = (p) => { this._tmp[l.entity] = {v: p}; setTimeout(() => { delete this._tmp[l.entity]; this._update(); }, 2500); this._call("light", p ? "turn_on" : "turn_off", p && dim() ? {entity_id: l.entity, brightness_pct: p} : {entity_id: l.entity}); this._update(); };
+    this._up.push(() => { const s = this._s(l.entity); put(a, l.name || s?.attributes.friendly_name || l.entity); b.disabled = !s || bad(s.state); b.setAttribute("aria-pressed", s?.state === "on"); if (b.disabled) { fill.style.transform = "scaleX(0)"; put(z, "Nicht erreichbar"); } else if (!drag?.on) show(this._tmp[l.entity]?.v ?? pct()); });
+    b.addEventListener("pointerdown", (e) => { drag = {x: e.clientX, p: pct(), on: false, id: e.pointerId}; });
+    b.addEventListener("pointermove", (e) => { if (!drag || drag.id !== e.pointerId || !dim()) return; const dx = e.clientX - drag.x; if (!drag.on && Math.abs(dx) > 8) { drag.on = true; b.classList.add("drag"); b.setPointerCapture(e.pointerId); } if (drag.on) { drag.v = Math.min(100, Math.max(0, Math.round(drag.p + dx / b.clientWidth * 100))); show(drag.v); } });
+    const end = (ok) => () => { if (drag?.on) { b.classList.remove("drag"); const v = drag.v; drag = {skip: true}; if (ok && v !== undefined) set(v); else this._update(); setTimeout(() => { drag = null; }, 0); } else drag = null; };
+    b.addEventListener("pointerup", end(true)); b.addEventListener("pointercancel", end(false));
+    b.addEventListener("click", () => { if (drag?.skip) return; const on = this._s(l.entity)?.state === "on"; this._call("light", on ? "turn_off" : "turn_on", {entity_id: l.entity}); });
+    b.addEventListener("keydown", (e) => { const d = {ArrowRight: 10, ArrowLeft: -10}[e.key]; if (d && dim()) { e.preventDefault(); set(Math.min(100, Math.max(0, (this._tmp[l.entity]?.v ?? pct()) + d))); } });
+    return b;
+  }
+}
+if (!customElements.get("glass-home")) customElements.define("glass-home", GlassHome);
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c.type === "glass-home")) window.customCards.push({type: "glass-home", name: "Glass Home", description: "Zuhause im Glas-Look für iPhone und Wand-Tablet"});
+console.info(`glass-home ${VERSION}`);
