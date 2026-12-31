@@ -1,5 +1,5 @@
 /* Glass Home: eigene Lovelace-Karte. Konfiguration steht komplett im Dashboard-YAML. */
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 const BG = "data:image/jpeg;base64,__BG__";
 const CSS = `
 :host{display:block;--fg:#fff;--sub:rgba(255,255,255,.82);--glass:rgba(24,20,54,.54);--in:rgba(255,255,255,.17);--warm:#FFD9A0}
@@ -167,6 +167,7 @@ ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
 .lt[disabled]{opacity:.5}
 .sheet .scenes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:56px;flex:none}
 .sheet .scenes .b{place-items:center;text-align:center;padding:6px 4px;font-size:15px;min-width:0;overflow:hidden}
+@media (max-width:1150px){.tab .heat .big{font-size:36px;line-height:52px}.tab .rnd{width:48px;height:48px;border-radius:24px}.tab .vopen{gap:10px}.tab .vopen .s{font-size:14px}}
 @media (max-height:700px){.tab{padding:14px;gap:14px}.tab .col,.tab .rooms{gap:12px}.tab .pad{padding:14px 16px;gap:10px}.tab .clock .t{font-size:56px}.tab .clock .d{margin-top:4px;font-size:17px}.tab .clock .w{font-size:15px}
 .tab .stack{min-height:0}.tab .pg{padding:12px 18px 24px;gap:6px}.tab .pg .big{font-size:36px;line-height:40px}.tab .days{gap:3px}.tab .days .day:nth-child(n+4){display:none}.tab .spark{min-height:16px}.tab .two b{font-size:18px;line-height:22px}
 .tab .heat .big{font-size:34px;line-height:44px}.tab .rnd{width:44px;height:44px}.tab .three .b{height:44px}.tab .col .scenes{gap:8px;grid-auto-rows:minmax(34px,1fr)}.tab .col .scenes .b{font-size:14px;padding:2px 12px;border-radius:14px}
@@ -366,7 +367,7 @@ class GlassHome extends HTMLElement {
     this._up.push(() => { const v = this._s(c.entity)?.state, p = this._n(c.battery); put(s, (VAC[v] || v || "–") + (p === undefined ? "" : `, ${fmt(p)} %`)); seticon(ic, v === "cleaning" ? "home-import-outline" : "play"); b.setAttribute("aria-label", v === "cleaning" ? "Zur Station schicken" : "Saugen starten"); b.disabled = !v || bad(v); });
     const full = el("div", "s"); this._up.push(() => { const d = this._day(this._vac().full); full.hidden = !d; put(full, "Komplett: " + d); });
     const open = btn("grow row vopen", (c.name || "Roborock") + " öffnen", [icon("robot-vacuum"), el("div", "grow", [this._txt("h", c.name || "Roborock"), s, full])], () => this._openVac());
-    const e = el("div", "g row", [open, b]); e.style.padding = "14px 16px 14px 20px"; return e;
+    const e = el("div", "g row", [open, b]); e.style.cssText = "padding:14px 14px 14px 18px;gap:8px"; return e;
   }
   /* Zugehörige Entitäten findet die Karte über den Namen des Saugers */
   _vac() {
