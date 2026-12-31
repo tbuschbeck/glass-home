@@ -1,5 +1,5 @@
 /* Glass Home: eigene Lovelace-Karte. Konfiguration steht komplett im Dashboard-YAML. */
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const BG = "data:image/jpeg;base64,__BG__";
 const CSS = `
 :host{display:block;--fg:#fff;--sub:rgba(255,255,255,.82);--glass:rgba(24,20,54,.54);--in:rgba(255,255,255,.17);--warm:#FFD9A0}
@@ -98,6 +98,35 @@ ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
 .b:disabled{opacity:.42;cursor:default}
 .vsec{display:flex;flex-direction:column;gap:10px}
 .vauto{flex:none}.vauto em{font-style:normal}.vauto b{font-weight:500}
+/* Wetter-Fenster */
+.hero{text-align:center;display:flex;flex-direction:column;gap:2px;margin-top:-6px}
+.hero .t{font-size:84px;line-height:88px;font-weight:200;letter-spacing:-.05em;padding-left:.18em}
+.hero .c{font-size:20px;line-height:26px;font-weight:500}
+.hero .hl{font-size:17px;line-height:24px;color:var(--sub)}
+.sum{font-size:16px;line-height:22px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.18)}
+.hrs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 10px;overscroll-behavior-x:contain;cursor:grab}
+.hrs::-webkit-scrollbar{display:none}
+.hr{flex:0 0 56px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;line-height:19px;white-space:nowrap}
+.hr .m{height:16px;font-size:13px;line-height:16px;color:#A9D4FF;font-weight:500}
+.hr .d{font-size:18px;line-height:22px;font-weight:500}
+.hr.sun{flex-basis:78px}.hr.sun .d{font-size:14px;font-weight:400;color:var(--sub)}.hr.sun ha-icon{color:#FFC45C}
+.hr ha-icon{--mdc-icon-size:26px;width:26px;height:26px}
+.wx{height:120px}.wr{height:44px;margin-top:16px}
+.cap{font-size:13px;line-height:16px;color:var(--sub);margin-top:14px}
+.wd{display:grid;grid-template-columns:52px 26px 58px 34px minmax(30px,1fr) 34px;gap:8px;align-items:center;width:100%;height:46px;font-size:17px;padding:0 6px;border-radius:14px;margin:0 -6px;width:calc(100% + 12px)}
+.wd+.wd{border-top:0;box-shadow:0 -1px 0 rgba(255,255,255,.14)}
+.wd[aria-pressed=true]{background:rgba(255,255,255,.16)}
+.wd:disabled{cursor:default}
+.wd .mm{font-size:13px;color:#A9D4FF;font-weight:500;white-space:nowrap}
+.wd .lo{color:var(--sub);text-align:right}.wd .hi{text-align:right}
+.rg{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.rg i{position:absolute;top:0;bottom:0;border-radius:3px}
+.rg b{position:absolute;top:-2px;width:10px;height:10px;margin-left:-5px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px rgba(24,20,54,.8)}
+.wt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wt .box{display:flex;flex-direction:column;gap:2px;min-height:112px}
+.wt .v{font-size:28px;line-height:36px;font-weight:400;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.wt .s{white-space:normal}
+.att{font-size:12px;line-height:16px;color:var(--sub);text-align:center}
 /* iPhone */
 .pho{height:100%;position:relative;overflow:hidden}
 .pager{display:flex;height:100%;transition:transform .42s cubic-bezier(.2,.8,.2,1);will-change:transform}
@@ -155,6 +184,9 @@ const btn = (cls, label, kid, fn) => { const b = el("button", cls, kid); if (lab
 const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 const seticon = (i, n) => { if (i.getAttribute("icon") !== "mdi:" + n) i.setAttribute("icon", "mdi:" + n); };
 const iso = (d) => d.toISOString();
+const deg = (t) => t == null || isNaN(t) ? "–" : fmt(Math.round(t) + 0) + "°";
+const hm = (d) => new Date(d).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+const tcol = (t) => { const c = [[-10, 120, 160, 255], [0, 142, 197, 255], [10, 150, 226, 190], [20, 255, 211, 110], [30, 255, 146, 86]]; const x = Math.max(-10, Math.min(30, t)), i = Math.min(3, Math.floor((x + 10) / 10)), a = c[i], b = c[i + 1], f = (x - a[0]) / 10; return `rgb(${[1, 2, 3].map((k) => Math.round(a[k] + (b[k] - a[k]) * f)).join(",")})`; };
 
 class GlassHome extends HTMLElement {
   static getStubConfig() { return {rooms: []}; }
@@ -396,9 +428,10 @@ class GlassHome extends HTMLElement {
         this._up.push(() => {
           const w = this._s(this._c.weather); if (!w) return; put(big, fmt(this._n(this._c.outdoor) ?? w.attributes.temperature ?? 0) + "°"); put(s, W[w.state]?.[0] || w.state); seticon(ic, W[w.state]?.[1] || "weather-cloudy");
           const f = this._fc || []; if (days._k === f) return; days._k = f;
-          days.replaceChildren(...f.slice(0, 5).map((x, i) => { const d = new Date(x.datetime), i2 = icon(W[x.condition]?.[1] || "weather-cloudy"); return el("div", "day", [this._txt("", i ? d.toLocaleDateString("de-DE", {weekday: "short"}) : "Heute"), i2, this._txt("lo", x.templow == null ? "" : fmt(x.templow) + "°"), this._txt("", fmt(x.temperature) + "°")]); }));
+          days.replaceChildren(...f.slice(0, 5).map((x, i) => { const d = new Date(x.datetime), i2 = icon(W[x.condition]?.[1] || "weather-cloudy"); return el("div", "day", [this._txt("", i ? d.toLocaleDateString("de-DE", {weekday: "short"}) : "Heute"), i2, this._txt("lo", x.templow == null ? "" : deg(x.templow)), this._txt("", deg(x.temperature))]); }));
         });
-        const top = el("div", "row", [el("div", "grow", [big, s]), ic]); return {n: el("div", "pg", [this._head("Wetter", this._c.weather_name || ""), top, days])};
+        const top = el("div", "row", [el("div", "grow", [big, s]), ic]); const more = btn("more", "Wetter-Details öffnen", ["Details", icon("chevron-right")], (e) => { e.stopPropagation(); this._openWeather(); });
+        const n = el("div", "pg tap", [el("div", "row", [this._txt("h grow", this._c.weather_name ? "Wetter " + this._c.weather_name : "Wetter"), more]), top, days]); n.addEventListener("click", () => { if (!this._stack?.moved) this._openWeather(); }); return {n};
       },
       calendar: () => {
         const list = el("div", "evs");
@@ -494,7 +527,82 @@ class GlassHome extends HTMLElement {
     veil.addEventListener("keydown", (e) => { if (e.key !== "Tab") return; const f = [...sheet.querySelectorAll("button:not([disabled])")], a = this.shadowRoot.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } });
     this._veil = {veil, mark, back}; this._root.append(veil); this._update(); x.focus({preventScroll: true});
   }
-  _close(quiet) { const v = this._veil; if (!v) return; this._veil = null; v.veil.remove(); this._up.length = v.mark; if (!quiet) v.back?.focus?.({preventScroll: true}); if (this._stack) this._stack.last = Date.now(); }
+  _close(quiet) { const v = this._veil; if (!v) return; this._veil = null; v.veil.remove(); this._wxoff?.(); this._wxoff = null; this._up.length = v.mark; if (!quiet) v.back?.focus?.({preventScroll: true}); if (this._stack) this._stack.last = Date.now(); }
+  /* Wetter-Fenster */
+  _sun(kind) { const v = this._s("sun.sun")?.attributes[kind === "up" ? "next_rising" : "next_setting"]; const d = new Date(v); return v && !isNaN(d) ? d.getHours() * 60 + d.getMinutes() : null; }
+  _wicon(c, t) { const m = t && new Date(t).getHours() * 60 + new Date(t).getMinutes(), u = this._sun("up"), d = this._sun("down"), night = t && u !== null && d !== null && (m < u || m >= d); return night && c === "partlycloudy" ? "weather-night-partly-cloudy" : night && c === "sunny" ? "weather-night" : W[c]?.[1] || "weather-cloudy"; }
+  _openWeather() {
+    const c = this._c; if (!this._s(c.weather)) return;
+    this._sheet(c.weather_name || "Wetter", (sub) => {
+      sub.hidden = true; let hrs = [], sel = null; const key = (t) => new Date(t).toDateString(), at = () => this._s(c.weather)?.attributes || {}, today = key(Date.now());
+      const T = el("div", "t"), C = el("div", "c"), H = el("div", "hl"), hero = el("div", "hero", [T, C, H]);
+      const sum = el("div", "sum"), strip = el("div", "hrs"), read = el("div", "read"), rl = el("span"), rv = el("b"), plot = el("div", "plot wx"), rain = el("div", "plot wr"), xl = el("div", "xl"), cap = el("div", "cap"); read.append(rl, rv); read.style.marginTop = "18px"; strip.tabIndex = 0; strip.setAttribute("aria-label", "Stündliche Vorhersage");
+      let md = null; strip.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") md = {x: e.clientX, l: strip.scrollLeft}; }); strip.addEventListener("pointermove", (e) => { if (md && e.buttons) strip.scrollLeft = md.l - (e.clientX - md.x); else md = null; });
+      const list = el("div", "box"), tiles = el("div", "wt");
+      const pick = () => { const now = Date.now(); if (sel && sel !== today) return hrs.filter((h) => key(h.datetime) === sel); return hrs.filter((h) => +new Date(h.datetime) > now - 36e5).slice(0, 24); };
+      const when = (t, w) => { const d = new Date(t), k = key(t) === today ? "" : key(t) === key(Date.now() + 864e5) ? "morgen " : d.toLocaleDateString("de-DE", {weekday: "long"}) + " "; return `${k}${w} etwa ${d.getHours()} Uhr`; };
+      const drawHours = () => {
+        const h = pick(); strip.replaceChildren(); plot.replaceChildren(); rain.replaceChildren(); xl.replaceChildren(); cap.hidden = rain.hidden = true;
+        if (!h.length) { put(sum, "Stündliche Werte werden geladen."); put(rl, ""); put(rv, ""); return; }
+        const wet = (x) => (x.precipitation || 0) > 0, snow = (x) => /snow/.test(x.condition) ? "Schnee" : "Regen", is = !sel || sel === today, total = h.reduce((a, x) => a + (x.precipitation || 0), 0);
+        if (is) { if (wet(h[0])) { const e = h.find((x) => !wet(x)); put(sum, e ? `${snow(h[0])} ${when(e.datetime, "bis")}.` : `${snow(h[0])} in den nächsten 24 Stunden.`); } else { const e = h.find(wet); put(sum, e ? `${snow(e)} ${when(e.datetime, "ab")}, insgesamt ${fmt(total, 1)} mm.` : "Kein Niederschlag in den nächsten 24 Stunden."); } }
+        else { const full = h.length > 20, e = h.find(wet), n = new Date(h[0].datetime).toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"}); put(sum, `${n}: ${e ? `${snow(e)} ab etwa ${new Date(e.datetime).getHours()} Uhr, ${fmt(total, 1)} mm` : "kein Niederschlag"}${full ? "" : ` (Vorhersage bis ${new Date(h.at(-1).datetime).getHours()} Uhr)`}.`); }
+        const items = h.map((x) => ({t: +new Date(x.datetime), x})), a = items[0].t, z = items.at(-1).t;
+        for (const k of ["up", "down"]) { const m = this._sun(k); if (m === null) continue; for (const o of [0, 1]) { const d = new Date(a); d.setHours(0, m, 0, 0); d.setDate(d.getDate() + o); if (+d > Math.max(a, is ? Date.now() : 0) && +d < z) items.push({t: +d, k}); } }
+        items.sort((p, q) => p.t - q.t);
+        strip.append(...items.map((i, n) => i.k ? el("div", "hr sun", [this._txt("", hm(i.t)), icon("weather-sunset-" + i.k), this._txt("m", ""), this._txt("d", i.k === "up" ? "Aufgang" : "Untergang")]) : el("div", "hr", [this._txt("", is && n === 0 ? "Jetzt" : new Date(i.t).getHours() + " Uhr"), icon(this._wicon(i.x.condition, i.t)), this._txt("m", wet(i.x) ? fmt(i.x.precipitation, 1) + " mm" : ""), this._txt("d", deg(i.x.temperature))]))); strip.scrollLeft = 0;
+        this._wxChart(h, {plot, rain, xl, rl, rv, cap, total});
+      };
+      const drawDays = () => {
+        const f = this._fc || []; if (!f.length) { list.replaceChildren(this._txt("s", "Vorhersage wird geladen.")); return; }
+        const lo = Math.min(...f.map((x) => x.templow ?? x.temperature)), hi = Math.max(...f.map((x) => x.temperature)), p = (t) => Math.max(0, Math.min(100, (t - lo) / Math.max(1, hi - lo) * 100)), have = new Set(hrs.map((h) => key(h.datetime))), cur = this._n(c.outdoor) ?? at().temperature;
+        list.replaceChildren(this._txt("cap", f.length + "-Tage-Vorhersage"), ...f.map((x, i) => {
+          const k = key(x.datetime), l = x.templow ?? x.temperature, bar = el("i"), rg = el("div", "rg", bar); bar.style.cssText = `left:${p(l)}%;right:${100 - p(x.temperature)}%;min-width:6px;background:linear-gradient(90deg,${tcol(l)},${tcol(x.temperature)})`;
+          if (k === today && cur != null) { const d = el("b"); d.style.left = p(cur) + "%"; rg.append(d); }
+          const name = k === today ? "Heute" : new Date(x.datetime).toLocaleDateString("de-DE", {weekday: "short"});
+          const b = btn("wd", null, [this._txt("", name, "span"), icon(this._wicon(x.condition)), this._txt("mm", x.precipitation > 0 ? fmt(x.precipitation, 1) + " mm" : ""), this._txt("lo", deg(l)), rg, this._txt("hi", deg(x.temperature))], () => { sel = k; drawHours(); drawDays(); sheetTop(); });
+          b.disabled = !have.has(k); b.setAttribute("aria-pressed", (sel || today) === k); b.setAttribute("aria-label", `${name}, ${W[x.condition]?.[0] || x.condition}, ${deg(l)} bis ${deg(x.temperature)}`); return b;
+        }));
+        list.firstChild.style.margin = "0 0 6px";
+      };
+      const sheetTop = () => { const s = this._veil?.veil.firstChild; s?.scrollTo({top: 0, behavior: "smooth"}); };
+      const tile = (n, v, s, extra) => el("div", "box", [this._txt("s", n), el("div", "v", [...(extra ? [extra] : []), v]), this._txt("s", s)]);
+      const drawTiles = () => {
+        const a = at(), t = this._n(c.outdoor) ?? a.temperature, w = a.wind_speed, u = a.wind_speed_unit || "km/h", out = [];
+        if (t != null && w != null && u === "km/h") { const v = Math.pow(w, .16), f = t <= 10 && w > 4.8 ? 13.12 + .6215 * t - 11.37 * v + .3965 * t * v : t; out.push(tile("Gefühlt", deg(f), Math.round(f) < Math.round(t) ? "Durch den Wind kälter" : "Etwa wie gemessen")); }
+        if (w != null) { const ar = icon("navigation"), b = a.wind_bearing; if (typeof b === "number") ar.style.transform = `rotate(${b + 180}deg)`; const dir = typeof b === "number" ? ["Nord", "Nordost", "Ost", "Südost", "Süd", "Südwest", "West", "Nordwest"][Math.round(b / 45) % 8] : ""; out.push(tile("Wind", `${fmt(w)} ${u}`, dir ? "Aus Richtung " + dir : "", dir ? ar : null)); }
+        const up = this._sun("up"), dn = this._sun("down"), f2 = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; if (up !== null && dn !== null) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), day = m >= up && m < dn; out.push(tile(day ? "Sonnenuntergang" : "Sonnenaufgang", f2(day ? dn : up), day ? `Aufgang war ${f2(up)}` : `Untergang ${f2(dn)}`)); }
+        const f0 = (this._fc || []).find((x) => key(x.datetime) === today); if (f0?.precipitation != null) out.push(tile("Niederschlag", fmt(f0.precipitation, 1) + " " + (a.precipitation_unit || "mm"), "Heute erwartet"));
+        if (a.humidity != null) out.push(tile("Luftfeuchte", fmt(a.humidity) + " %", a.dew_point != null ? `Taupunkt ${deg(a.dew_point)}` : ""));
+        if (a.uv_index != null) out.push(tile("UV-Index", fmt(a.uv_index), a.uv_index < 3 ? "Niedrig" : a.uv_index < 6 ? "Mäßig" : a.uv_index < 8 ? "Hoch" : "Sehr hoch"));
+        if (a.pressure != null) out.push(tile("Luftdruck", fmt(a.pressure), a.pressure_unit || "hPa"));
+        if (a.cloud_coverage != null) out.push(tile("Bewölkung", fmt(a.cloud_coverage) + " %", W[this._s(c.weather).state]?.[0] || ""));
+        tiles.replaceChildren(...out);
+      };
+      const att = el("div", "att"); let k0 = null, kf = null;
+      this._up.push(() => {
+        const w = this._s(c.weather), f0 = (this._fc || []).find((x) => key(x.datetime) === today); if (!w) return;
+        put(T, deg(this._n(c.outdoor) ?? w.attributes.temperature)); put(C, W[w.state]?.[0] || w.state); put(H, f0 ? `H: ${deg(f0.temperature)}  T: ${deg(f0.templow)}` : ""); put(att, w.attributes.attribution || "");
+        if (k0 !== w || kf !== this._fc) { k0 = w; kf = this._fc; drawTiles(); drawDays(); }
+      });
+      let dead = false, off = null; this._h.connection.subscribeMessage((m) => { if (dead) return; hrs = m.forecast || []; drawHours(); drawDays(); if (!hrs.length) put(sum, "Keine stündliche Vorhersage verfügbar."); }, {type: "weather/subscribe_forecast", forecast_type: "hourly", entity_id: c.weather}).then((u) => { if (dead) u?.(); else off = u; }).catch(() => put(sum, "Stündliche Vorhersage konnte nicht geladen werden."));
+      this._wxoff = () => { dead = true; off?.(); };
+      drawHours();
+      return [hero, el("div", "box", [sum, strip, read, plot, cap, rain, xl]), list, tiles, att];
+    });
+  }
+  _wxChart(h, {plot, rain, xl, rl, rv, cap, total}) {
+    const NS = "http://www.w3.org/2000/svg", mk = (t, a) => { const x = document.createElementNS(NS, t); for (const k in a) x.setAttribute(k, a[k]); return x; }, svg = (l) => mk("svg", {viewBox: "0 0 100 100", preserveAspectRatio: "none", role: "img", "aria-label": l});
+    const n = h.length, X = (i) => (i + .5) / n * 100, ts = h.map((x) => x.temperature), lo = Math.floor(Math.min(...ts) - .5), hi = Math.ceil(Math.max(...ts) + .5), Y = (v) => 100 - (v - lo) / (hi - lo) * 100;
+    const s = svg("Temperaturverlauf"); for (const v of [hi, lo]) { s.append(mk("line", {x1: 0, x2: 100, y1: Y(v), y2: Y(v), stroke: "#fff", "stroke-opacity": .18, "stroke-width": 1, "vector-effect": "non-scaling-stroke"})); const l = this._txt("y", deg(v)); l.style.top = Y(v) + "%"; plot.append(l); }
+    s.append(mk("path", {d: ts.map((t, i) => `${i ? "L" : "M"}${X(i).toFixed(2)} ${Y(t).toFixed(2)}`).join(""), fill: "none", stroke: "#FFD9A0", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke"})); plot.prepend(s);
+    const has = total > 0; cap.hidden = rain.hidden = !has; const curs = [el("div", "cur")]; plot.append(curs[0]);
+    if (has) { put(cap, "Niederschlag in mm pro Stunde"); const mx = Math.max(1, ...h.map((x) => x.precipitation || 0)), r = svg("Niederschlag pro Stunde"); r.append(mk("line", {x1: 0, x2: 100, y1: 100, y2: 100, stroke: "#fff", "stroke-opacity": .4, "stroke-width": 1, "vector-effect": "non-scaling-stroke"})); h.forEach((x, i) => { const p = (x.precipitation || 0) / mx * 100; if (p) r.append(mk("rect", {x: X(i) - 35 / n, width: 70 / n, y: 100 - p, height: p, fill: "#A9D4FF"})); }); const l = this._txt("y", fmt(mx, 1)); l.style.top = "0%"; rain.append(r, l, curs[1] = el("div", "cur")); }
+    xl.replaceChildren(...[0, 1 / 3, 2 / 3, 1].map((k) => this._txt("", new Date(h[Math.round(k * (n - 1))].datetime).getHours() + " Uhr", "span")));
+    const base = () => { curs.forEach((c) => c.hidden = true); put(rl, "Temperatur"); put(rv, `${deg(Math.min(...ts))} bis ${deg(Math.max(...ts))}`); };
+    const at = (e) => { const b = plot.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - b.left) / b.width * n))), x = h[i]; curs.forEach((c) => { c.hidden = false; c.style.left = X(i) + "%"; }); put(rl, `${new Date(x.datetime).toLocaleDateString("de-DE", {weekday: "short"})} ${new Date(x.datetime).getHours()} Uhr, ${W[x.condition]?.[0] || x.condition}`); put(rv, fmt(x.temperature, 1) + "°" + (x.precipitation > 0 ? `, ${fmt(x.precipitation, 1)} mm` : "")); };
+    for (const p of [plot, rain]) { p.onpointerdown = at; p.onpointermove = at; p.onpointerleave = (e) => { if (e.pointerType === "mouse") base(); }; } base();
+  }
   /* Energie-Fenster */
   _alt(id, a, b) { const n = id && id.endsWith(a) ? id.slice(0, -a.length) + b : null; return n && this._s(n) ? n : null; }
   _meters() {

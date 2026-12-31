@@ -4,6 +4,7 @@ Eine Dashboard-Karte für Home Assistant im Glas-Look. Sie passt sich selbst an:
 
 - Räume mit Licht, Szenen und Heizung
 - Wechselnde Kachel mit Energie, Wetter, Terminen und Haushaltsgeräten
+- Wetter-Details mit Stunden, Tagen, Wind, Regen und Sonnenzeiten
 - Energie-Details mit Verlauf über 24 Stunden, 7 und 30 Tage
 - Saugroboter mit Raumreinigung, letzter Fahrt und Wartung
 - Medien und Lautstärke
