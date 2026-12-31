@@ -9,6 +9,24 @@ Eine Dashboard-Karte für Home Assistant im Glas-Look. Sie passt sich selbst an:
 - Saugroboter mit Raumreinigung, letzter Fahrt und Wartung
 - Medien und Lautstärke
 
+## So sieht es aus
+
+**Tablet**
+
+<img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/tablet.jpg" alt="Tablet-Ansicht mit Uhr, Energie, Räumen, Heizung, Medien und Szenen" width="100%">
+
+**iPhone**
+
+| Start | Raum | Energie |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-start.jpg" alt="Startseite auf dem iPhone" width="100%"> | <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-raum.jpg" alt="Raum mit Heizung, Szenen und Lampen" width="100%"> | <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-energie.jpg" alt="Energie-Verlauf und Summen" width="100%"> |
+
+| Wetter | Roborock | Klima |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-wetter.jpg" alt="Wetter mit Stunden und Regen" width="100%"> | <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-roborock.jpg" alt="Saugroboter mit Räumen und Wartung" width="100%"> | <img src="https://raw.githubusercontent.com/tbuschbeck/glass-home/main/images/iphone-klima.jpg" alt="Heizung und Temperaturen aller Räume" width="100%"> |
+
+Alle Bilder zeigen Beispieldaten.
+
 ## Installation
 
 1. **Einstellungen → Marketplace → Add from link**, die Adresse dieses Projekts eingeben und als Dashboard-Karte installieren.
