@@ -1,5 +1,5 @@
 /* Glass Home: eigene Lovelace-Karte. Konfiguration steht komplett im Dashboard-YAML. */
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const BG = "data:image/jpeg;base64,__BG__";
 const CSS = `
 :host{display:block;--fg:#fff;--sub:rgba(255,255,255,.82);--glass:rgba(24,20,54,.54);--in:rgba(255,255,255,.17);--warm:#FFD9A0}
@@ -99,7 +99,10 @@ ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
 .vsec{display:flex;flex-direction:column;gap:10px}
 .vauto{flex:none}.vauto em{font-style:normal}.vauto b{font-weight:500}
 /* iPhone */
-.pho{height:100%;position:relative}
+.pho{height:100%;position:relative;overflow:hidden}
+.pager{display:flex;height:100%;transition:transform .42s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.pager>.page{flex:0 0 100%;min-width:0;touch-action:pan-y}
+.pager.drag,.pager.drag~.nav .pill{transition:none}
 .page{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:24px 18px calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
 .page::-webkit-scrollbar{display:none}
 .page>*{flex:none}
@@ -113,9 +116,10 @@ ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
 .pho .room .n{font-size:17px;line-height:21px}.pho .room .st{font-size:14px;line-height:19px}
 .pho .room .tg{left:14px;top:14px;width:44px;height:44px;border-radius:22px}
 .pho .room .tp{right:16px;top:20px;font-size:22px;line-height:32px;font-weight:400}
-.nav{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));height:64px;border-radius:32px;padding:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;font-size:14px;font-weight:500}
-.nav button{border-radius:26px;text-align:center}
-.nav button[aria-current=page]{background:rgba(255,255,255,.9);color:#15131F}
+.nav{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));height:64px;border-radius:32px;padding:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:14px;font-weight:500}
+.nav button{position:relative;border-radius:26px;text-align:center;transition:color .25s}
+.nav button[aria-current=page]{color:#15131F}
+.nav .pill{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/4);border-radius:26px;background:rgba(255,255,255,.9);transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 /* Raum-Fenster */
 .veil{position:absolute;inset:0;z-index:5;background:rgba(8,6,32,.45);display:flex;align-items:center;justify-content:center;animation:fade .2s}
 .sheet{width:min(480px,100%);max-height:calc(100% - 48px);overflow-y:auto;border-radius:36px;padding:24px 20px;display:flex;flex-direction:column;gap:18px;background:rgba(24,20,54,.72);animation:up .28s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
@@ -227,9 +231,26 @@ class GlassHome extends HTMLElement {
     const medien = el("div", "page", [this._txt("ttl", "Medien", "h1"), ...(c.media ? [this._mediaCard(c.media)] : []), ...(c.media?.others || []).map((m) => this._mediaCard(m))]);
     const pages = [["Start", start], ["Klima", klima], ["Energie", energie], ["Medien", medien]];
     const nav = el("nav", "nav g"); nav.setAttribute("aria-label", "Bereiche");
-    const go = (n) => { pages.forEach(([k, p], i) => { p.hidden = i !== n; const b = nav.children[i]; i === n ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); }); this._paint(); };
-    pages.forEach(([k], i) => nav.append(btn("", null, k, () => go(i))));
-    wrap.append(...pages.map((p) => p[1]), nav); go(0); return wrap;
+    const pager = el("div", "pager", pages.map((p) => p[1])), pill = el("div", "pill"), N = pages.length; let cur = 0;
+    const move = (f) => { pager.style.transform = `translate3d(${-100 * f}%,0,0)`; pill.style.transform = `translate3d(${100 * f}%,0,0)`; };
+    const tabs = pages.map(([k], i) => btn("", null, k, () => go(i)));
+    const mark = (n) => tabs.forEach((b, i) => i === n ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    const go = (n) => { cur = Math.max(0, Math.min(N - 1, n)); move(cur); mark(cur); pages.forEach(([, p], i) => { p.inert = i !== cur; }); };
+    nav.append(pill, ...tabs);
+    /* Zwischen den Reitern wischen. Die wechselnde Kachel und der linke Rand (Seitenleiste) behalten ihre eigene Geste. */
+    let g = null, block = 0;
+    pager.addEventListener("pointerdown", (e) => { if (e.button || !e.isPrimary || e.target.closest(".stack") || e.clientX - wrap.getBoundingClientRect().left < 20) return; g = {id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, on: false}; });
+    pager.addEventListener("pointermove", (e) => {
+      if (!g || g.id !== e.pointerId) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 10) return; g.on = true; pager.classList.add("drag"); try { pager.setPointerCapture(e.pointerId); } catch (_) {} }
+      g.dx = dx; const w = wrap.clientWidth || 1, edge = (cur === 0 && dx > 0) || (cur === N - 1 && dx < 0), f = cur - (edge ? dx * .25 : dx) / w;
+      move(f); mark(Math.max(0, Math.min(N - 1, Math.round(f))));
+    });
+    const end = (e) => { if (!g || g.id !== e.pointerId) return; const {on, dx, t} = g; g = null; if (!on) return; pager.classList.remove("drag"); block = Date.now() + 80; const v = Math.abs(dx) / Math.max(1, e.timeStamp - t), ok = e.type !== "pointercancel" && (Math.abs(dx) > wrap.clientWidth * .3 || (v > .35 && Math.abs(dx) > 30)); go(cur - (ok ? Math.sign(dx) : 0)); };
+    pager.addEventListener("pointerup", end); pager.addEventListener("pointercancel", end);
+    pager.addEventListener("click", (e) => { if (Date.now() < block) { e.stopPropagation(); e.preventDefault(); } }, true);
+    pager.addEventListener("touchmove", (e) => { if (g?.on) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); } }, {passive: false});
+    wrap.append(pager, nav); go(0); return wrap;
   }
   _txt(cls, t, tag = "div") { const e = el(tag, cls); e.textContent = t; return e; }
   _wtext() { const w = this._s(this._c.weather); if (!w || bad(w.state)) return ""; const t = this._n(this._c.outdoor) ?? w.attributes.temperature; return `${t === undefined ? "" : fmt(t) + "° draußen, "}${(W[w.state]?.[0] || w.state).toLowerCase()}`; }
