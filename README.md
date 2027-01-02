@@ -69,6 +69,25 @@ views:
 
 Weitere Optionen: `stack_seconds` (0 schaltet den automatischen Wechsel ab), `background` (eigenes Bild), `lite: true` (ohne Unschärfe, für langsame Tablets).
 
+## Bildschirmschoner
+
+Für Wand-Tablets: Nach einigen Minuten ohne Berührung wechseln Nachrichten, Termine, Wetter und eigene Zahlen. Laufende Haushaltsgeräte zeigen ihre Restzeit. Der Text erscheint jedes Mal an einer anderen Stelle, damit sich nichts einbrennt.
+
+```yaml
+        screensaver:
+          users: [Wand]          # nur bei diesen Benutzern, leer = überall
+          minutes: 3             # Wartezeit ohne Berührung
+          seconds: 12            # Dauer pro Seite
+          night: ["23:00", "06:30"]  # nur gedimmte Uhrzeit
+          wake: binary_sensor.tablet_bewegung   # weckt und hält wach
+          news: todo.nachrichten # Liste mit Schlagzeilen, Beschreibung = Feed-Adresse
+          sources: { "zeit.de": ZEIT ONLINE }
+          stats:
+            - name: Shop
+              items:
+                - { name: Bestellungen heute, entity: sensor.bestellungen }
+```
+
 ## Entwicklung
 
 Der Quelltext liegt in `src/`. `python3 build.py` erzeugt daraus `glass-home.js`.

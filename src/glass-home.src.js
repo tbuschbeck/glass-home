@@ -1,5 +1,5 @@
 /* Glass Home: eigene Lovelace-Karte. Konfiguration steht komplett im Dashboard-YAML. */
-const VERSION = "1.4.2";
+const VERSION = "1.5.0";
 const BG = "data:image/jpeg;base64,__BG__";
 const CSS = `
 :host{display:block;--fg:#fff;--sub:rgba(255,255,255,.82);--glass:rgba(24,20,54,.54);--in:rgba(255,255,255,.17);--warm:#FFD9A0}
@@ -149,6 +149,29 @@ ha-icon{--mdc-icon-size:24px;display:block;width:24px;height:24px;line-height:0}
 .nav button{position:relative;border-radius:26px;text-align:center;transition:color .25s}
 .nav button[aria-current=page]{color:#15131F}
 .nav .pill{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/4);border-radius:26px;background:rgba(255,255,255,.9);transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+/* Bildschirmschoner */
+.saver{position:absolute;inset:0;z-index:20;background:#05040f;overflow:hidden;cursor:none;opacity:0;transition:opacity 1s;touch-action:none}
+.saver.in{opacity:1}
+.sbg{position:absolute;inset:-8%;background-size:cover;background-position:center;opacity:.34;animation:drift 140s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1.04)}to{transform:translate3d(3%,2%,0) scale(1.1)}}
+.sw{position:absolute;width:max-content;max-width:min(780px,80%);display:flex;flex-direction:column;gap:clamp(22px,4vh,40px);transition:opacity .7s}
+.sw.out{opacity:0}
+.sh{display:flex;align-items:baseline;gap:14px;font-size:20px;line-height:26px;color:rgba(255,255,255,.66)}
+.sh b{font-size:30px;line-height:36px;font-weight:400;letter-spacing:-.02em;color:rgba(255,255,255,.86)}
+.sk{font-size:20px;line-height:26px;font-weight:600;color:var(--warm);margin-bottom:12px}
+.sn{font-size:clamp(30px,4.6vw,54px);line-height:1.18;font-weight:400;letter-spacing:-.025em;color:rgba(255,255,255,.92);text-wrap:balance;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.sl{display:flex;flex-direction:column;gap:18px}
+.sl div{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:baseline;font-size:clamp(22px,2.7vw,32px);line-height:1.25;color:rgba(255,255,255,.92)}
+.sl div span:first-child{min-width:clamp(90px,21vw,225px);font-size:20px;color:rgba(255,255,255,.66)}
+.sl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st2{display:flex;flex-wrap:wrap;gap:20px 52px}.st2 b{display:block;font-size:clamp(40px,5.6vw,68px);line-height:1.1;font-weight:300;letter-spacing:-.04em}.st2 span{font-size:20px;color:rgba(255,255,255,.66)}
+.sm{display:flex;flex-wrap:wrap;gap:12px}
+.sm .p{display:flex;align-items:center;gap:14px;padding:10px 22px 10px 12px;border-radius:32px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 1px rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1);font-size:19px;line-height:24px}
+.sm small{display:block;font-size:16px;line-height:20px;color:rgba(255,255,255,.7)}
+.ring{width:44px;height:44px;flex:none;border-radius:22px;display:grid;place-items:center;background:conic-gradient(#FFC45C var(--p),rgba(255,255,255,.16) 0)}
+.ring ha-icon{--mdc-icon-size:20px;width:36px;height:36px;border-radius:18px;background:#1a1633;display:grid;place-items:center}
+.saver.night .sbg{opacity:.08}.saver.night .sw{opacity:.42}.saver.night .sw.out{opacity:0}
+.root.saving>.tab,.root.saving>.pho,.root.saving>.bg,.root.saving>.shade{visibility:hidden}
 /* Raum-Fenster */
 .veil{position:absolute;inset:0;z-index:5;background:rgba(8,6,32,.45);display:flex;align-items:center;justify-content:center;animation:fade .2s}
 .sheet{width:min(480px,100%);max-height:calc(100% - 48px);overflow-y:auto;border-radius:36px;padding:24px 20px;display:flex;flex-direction:column;gap:18px;background:rgba(24,20,54,.72);animation:up .28s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
@@ -211,11 +234,14 @@ class GlassHome extends HTMLElement {
   connectedCallback() {
     if (!this.style.display) this.style.display = "block";
     this._ro = new ResizeObserver(() => this._layout()); this._ro.observe(this);
-    this._timers = [setInterval(() => this._tick(), 5000), setInterval(() => this._rotate(), 1000), setInterval(() => this._data(true), 300000)];
+    this._timers = [setInterval(() => this._tick(), 5000), setInterval(() => this._rotate(), 1000), setInterval(() => this._data(true), 300000), setInterval(() => this._idle(), 2000)];
+    this._active = Date.now(); this._touch = (e) => { if (this._sv) { e.preventDefault(); e.stopImmediatePropagation(); if (["pointerdown", "keydown"].includes(e.type)) this._wake(); return; } if (e.type !== "click") this._active = Date.now(); else if (Date.now() < (this._eat || 0)) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    for (const t of ["pointerdown", "keydown", "wheel", "click"]) window.addEventListener(t, this._touch, {capture: true, passive: false});
     this._esc = (e) => { if (e.key === "Escape") this._close(); }; window.addEventListener("keydown", this._esc);
     if (this._h) { this._layout(); this._data(); }
   }
   disconnectedCallback() {
+    if (this._touch) for (const t of ["pointerdown", "keydown", "wheel", "click"]) window.removeEventListener(t, this._touch, {capture: true}); clearTimeout(this._svt); this._sv = null;
     this._ro?.disconnect(); this._timers.forEach(clearInterval); window.removeEventListener("keydown", this._esc);
     this._unsub?.then?.((u) => u && u()).catch(() => {}); this._unsub = null;
   }
@@ -234,7 +260,7 @@ class GlassHome extends HTMLElement {
     const w = this.clientWidth || this.getBoundingClientRect().width; if (!w) return;
     const mode = w >= (this._c.tablet_width || 900) ? "tab" : "pho";
     if (mode === this._mode) return;
-    this._mode = mode; this._up = []; this._clock = null; this._veil = null; this._stack = null;
+    this._mode = mode; this._up = []; this._clock = null; this._veil = null; this._stack = null; clearTimeout(this._svt); this._sv = null;
     const st = el("style"); st.textContent = CSS;
     const root = el("div", "root" + (mode === "pho" ? " narrow" : "") + (this._c.lite ? " lite" : ""));
     const bg = el("div", "bg"); bg.style.backgroundImage = `url("${String(this._c.background || BG).replace(/["\\\n]/g, "")}")`;
@@ -485,7 +511,7 @@ class GlassHome extends HTMLElement {
     S.last = Date.now(); S.go((S.i + d + n) % n);
   }
   _rotate() {
-    const S = this._stack, now = Date.now(); if (!S || !this._c.stack_seconds || document.hidden || this._veil || S.hold > now || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const S = this._stack, now = Date.now(); if (!S || !this._c.stack_seconds || document.hidden || this._veil || this._sv || S.hold > now || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (now - Math.max(S.last, S.hold) >= this._c.stack_seconds * 1000) this._step(1);
   }
   /* Daten: Vorhersage, Verlauf, Kalender */
@@ -507,6 +533,7 @@ class GlassHome extends HTMLElement {
       let v = [...m.entries()].sort((a, b) => a[0] - b[0]); const q = Math.max(1, Math.ceil(v.length / 72)), g = []; for (let i = 0; i < v.length; i += q) { const s = v.slice(i, i + q); g.push([+new Date(s[0][0]), s.reduce((a, b) => a + b[1], 0) / s.length]); }
       if (g.length > 1) { const ys = g.map((p) => p[1]), lo = Math.min(0, ...ys), hi = Math.max(...ys, lo + 1), a = Date.now() - 864e5; this._path = g.map(([t, y], i) => `${i ? "L" : "M"}${Math.max(0, (t - a) / 864e5 * 300).toFixed(1)} ${(76 - (y - lo) / (hi - lo) * 72).toFixed(1)}`).join(" "); this._update(); }
     }).catch((e) => console.warn("glass-home Verlauf", e));
+    const nw = c.screensaver?.news; if (nw && h.states[nw]) h.callWS({type: "todo/item/list", entity_id: nw}).then((r) => { const seen = new Set(); this._news = (r.items || []).filter((x) => x.status !== "completed" && x.summary).reverse().filter((x) => !seen.has(x.summary) && seen.add(x.summary)).map((x) => ({t: x.summary, s: this._src(x.description)})); }).catch((e) => console.warn("glass-home Nachrichten", e));
     const cal = this._cals();
     if (cal.length) { const a = new Date(), z = new Date(Date.now() + 14 * 864e5); Promise.all(cal.map((i) => h.callApi("GET", `calendars/${i}?start=${encodeURIComponent(iso(a))}&end=${encodeURIComponent(iso(z))}`).catch(() => []))).then((l) => { this._ev = l.flat().sort((x, y) => new Date(x.start.dateTime || x.start.date) - new Date(y.start.dateTime || y.start.date)); this._update(); }); }
   }
@@ -529,6 +556,56 @@ class GlassHome extends HTMLElement {
     this._veil = {veil, mark, back}; this._root.append(veil); this._update(); x.focus({preventScroll: true});
   }
   _close(quiet) { const v = this._veil; if (!v) return; this._veil = null; v.veil.remove(); this._wxoff?.(); this._wxoff = null; this._up.length = v.mark; if (!quiet) v.back?.focus?.({preventScroll: true}); if (this._stack) this._stack.last = Date.now(); }
+  /* Bildschirmschoner */
+  _src(d) { const u = String(d || "").split("\n")[0], m = this._c.screensaver?.sources || {}; for (const k in m) if (u.includes(k)) return m[k]; try { return new URL(u).hostname.replace(/^(www|newsfeed|rss|feeds?)\./, ""); } catch (_) { return u; } }
+  _idle() {
+    const c = this._c?.screensaver; if (!c || !this._h || !this._root) return;
+    const on = [].concat(c.wake || []).some((i) => this._s(i)?.state === "on");
+    if (on) { this._active = Date.now(); if (this._sv) this._wake(); return; }
+    if (this._sv || document.hidden) return;
+    const u = [].concat(c.users || []).map((x) => String(x).toLowerCase()); if (u.length && !u.includes(String(this._h.user?.name || "").toLowerCase())) return;
+    if (Date.now() - this._active >= (c.minutes ?? 3) * 60000) this._save();
+  }
+  _wake() { const s = this._sv; if (!s) return; this._sv = null; this._eat = Date.now() + 600; this._active = Date.now(); clearTimeout(this._svt); this._root.classList.remove("saving"); s.el.classList.remove("in"); setTimeout(() => s.el.remove(), 900); }
+  _night() { const n = this._c.screensaver?.night; if (!Array.isArray(n) || n.length < 2) return false; const p = (x) => { const [a, b] = String(x).split(":").map(Number); return a * 60 + (b || 0); }, d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = p(n[0]), b = p(n[1]); return a <= b ? m >= a && m < b : m >= a || m < b; }
+  _machines() {
+    const out = []; for (const a of this._c.appliances || []) {
+      const st = a.state ? String(this._v(a.state)).toLowerCase() : this._n(a.progress) === undefined ? "" : "run", p = this._n(a.progress), f = this._v(a.finish), left = f ? Math.round((new Date(f) - Date.now()) / 60000) : NaN;
+      const ic = a.icon || (/sp[üu]l|dish/i.test(a.name) ? "dishwasher" : "washing-machine"), fin = (m) => m >= 60 ? `noch ${Math.floor(m / 60)} Std. ${m % 60 ? (m % 60) + " Min." : ""}`.trim() : `noch ${m} Min.`;
+      if (st === "run") out.push({n: a.name, ic, p: p ?? 0, t: left > 0 ? `${fin(left)}, fertig um ${hm(f)}` : p === undefined ? "Läuft" : fmt(p) + " %"});
+      else if (st === "finished") out.push({n: a.name, ic, p: 100, t: "Fertig"}); else if (st === "pause") out.push({n: a.name, ic, p: p ?? 0, t: "Pausiert"});
+    }
+    const v = this._c.vacuum; if (v && ["cleaning", "returning", "error"].includes(this._s(v.entity)?.state)) { const s = this._s(v.entity).state, q = this._n(this._vac().nowArea); out.push({n: v.name || "Roborock", ic: "robot-vacuum", p: 100, t: VAC[s] + (s === "cleaning" && q ? `, ${fmt(q)} m²` : "")}); }
+    return out;
+  }
+  _slides() {
+    const c = this._c.screensaver, w = this._s(this._c.weather), news = [], by = {}; for (const n of this._news || []) (by[n.s] ||= []).push(n);
+    for (let i = 0; i < 6; i++) for (const k in by) if (by[k][i]) news.push(by[k][i]);
+    const extra = [], sk = (t) => this._txt("sk", t);
+    if (this._ev?.length) extra.push(() => [sk("Nächste Termine"), el("div", "sl", this._ev.filter((x) => new Date(x.end?.dateTime || x.end?.date || x.start.dateTime || x.start.date) > Date.now()).slice(0, 4).map((x) => el("div", "", [this._txt("", this._when(x), "span"), this._txt("", x.summary || "Termin", "span")])))]);
+    for (const g of c.stats || []) { const l = (g.items || []).filter((x) => this._v(x.entity) !== undefined); if (l.length) extra.push(() => [sk(g.name), el("div", "st2", l.map((x) => { const v = this._n(x.entity), u = x.unit ?? this._s(x.entity)?.attributes.unit_of_measurement; return el("div", "", [this._txt("", (v === undefined ? this._v(x.entity) : fmt(v, v % 1 ? 2 : 0)) + (u ? " " + u : ""), "b"), this._txt("", x.name, "span")]); }))]); }
+    if (w && !bad(w.state)) extra.push(() => { const k = (d) => new Date(d).toDateString(), t = (this._fc || []).find((x) => k(x.datetime) === k(Date.now())), m = (this._fc || []).find((x) => k(x.datetime) === k(Date.now() + 864e5)), row = (n, x) => el("div", "", [this._txt("", n, "span"), this._txt("", `${W[x.condition]?.[0] || x.condition}, ${deg(x.templow)} bis ${deg(x.temperature)}${x.precipitation > 0 ? `, ${fmt(x.precipitation, 1)} mm` : ""}`, "span")]); return [sk("Wetter"), el("div", "sl", [...(t ? [row("Heute", t)] : []), ...(m ? [row("Morgen", m)] : []), ...(!t && !m ? [el("div", "", [this._txt("", "Jetzt", "span"), this._txt("", this._wtext(), "span")])] : [])])]; });
+    const out = [], ns = news.map((n) => () => [sk(n.s), this._txt("sn", n.t)]); let j = 0;
+    ns.forEach((n, i) => { out.push(n); if (i % 2 === 1 && extra.length) out.push(extra[j++ % extra.length]); }); while (j < extra.length) out.push(extra[j++]);
+    return out;
+  }
+  _save() {
+    this._close(true); const bg = el("div", "sbg"), box = el("div", "sw"), e = el("div", "saver", [bg, box]); bg.style.backgroundImage = this._root.querySelector(".bg").style.backgroundImage; e.setAttribute("aria-hidden", "true");
+    const S = this._sv = {el: e, i: 0}; this._root.append(e); void e.offsetWidth; e.classList.add("in"); setTimeout(() => { if (this._sv === S) this._root.classList.add("saving"); }, 1100);
+    const secs = Math.max(5, this._c.screensaver.seconds || 12) * 1000;
+    const draw = () => {
+      if (this._sv !== S) return; const night = this._night(), sl = night ? [] : this._slides(), d = new Date(), m = this._machines(); e.classList.toggle("night", night);
+      const head = el("div", "sh", [this._txt("", hm(d), "b"), this._txt("", d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"}), "span"), this._txt("", night ? "" : this._wtext().split(",")[0].replace(" draußen", ""), "span")]);
+      const kids = [head]; if (sl.length) kids.push(el("div", "", sl[S.i % sl.length]()));
+      if (m.length) kids.push(el("div", "sm", m.map((x) => { const r = el("div", "ring", icon(x.ic)); r.style.setProperty("--p", Math.max(2, Math.min(100, x.p)) + "%"); return el("div", "p", [r, el("div", "", [x.n, this._txt("", x.t, "small")])]); })));
+      box.style.left = box.style.top = "0px"; box.replaceChildren(...kids); S.i++;
+      /* Bei jedem Wechsel an eine andere Stelle, damit sich nichts einbrennt */
+      const P = [[.08, .2], [.85, .75], [.3, .9], [.95, .12], [.02, .6], [.6, .4], [.5, .05], [.15, .95]], [px, py] = P[S.i % P.length], fx = e.clientWidth - box.offsetWidth, fy = e.clientHeight - box.offsetHeight, g = Math.min(36, Math.max(0, fx / 3)), q = Math.min(36, Math.max(0, fy / 3));
+      box.style.left = Math.round(g + Math.max(0, fx - 2 * g) * px + Math.random() * 6) + "px"; box.style.top = Math.round(q + Math.max(0, fy - 2 * q) * py + Math.random() * 6) + "px"; box.classList.remove("out");
+      this._svt = setTimeout(() => { box.classList.add("out"); this._svt = setTimeout(draw, 750); }, night ? 60000 : secs);
+    };
+    draw();
+  }
   /* Wetter-Fenster */
   _sun(kind) { const v = this._s("sun.sun")?.attributes[kind === "up" ? "next_rising" : "next_setting"]; const d = new Date(v); return v && !isNaN(d) ? d.getHours() * 60 + d.getMinutes() : null; }
   _wicon(c, t) { const m = t && new Date(t).getHours() * 60 + new Date(t).getMinutes(), u = this._sun("up"), d = this._sun("down"), night = t && u !== null && d !== null && (m < u || m >= d); return night && c === "partlycloudy" ? "weather-night-partly-cloudy" : night && c === "sunny" ? "weather-night" : W[c]?.[1] || "weather-cloudy"; }
